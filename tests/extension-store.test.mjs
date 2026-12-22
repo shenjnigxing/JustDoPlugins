@@ -41,11 +41,19 @@ test('Excalidraw sketch records survive store recreation and can be cleared', t 
 
   const reopened = createSketchStore(directory);
   assert.deepEqual(reopened.get(created.sketchId), created.sketch);
-  const cleared = reopened.update({ sketchId: created.sketchId, elements: [] });
+  const nativeScene = JSON.stringify({
+    type: 'excalidraw',
+    elements: [{ id: 'freehand-1', type: 'freedraw', points: [[0, 0], [5, 8]], isDeleted: false }],
+    appState: { viewBackgroundColor: '#fefefe' },
+    files: {},
+  });
+  const cleared = reopened.update({ sketchId: created.sketchId, elements: [], sceneJson: nativeScene });
   assert.deepEqual(cleared.sketch.elements, []);
+  assert.equal(JSON.parse(cleared.sketch.sceneJson).elements[0].type, 'freedraw');
   reopened.close();
 
   const restored = createSketchStore(directory);
   assert.deepEqual(restored.get(created.sketchId)?.elements, []);
+  assert.equal(JSON.parse(restored.get(created.sketchId).sceneJson).elements[0].type, 'freedraw');
   restored.close();
 });
