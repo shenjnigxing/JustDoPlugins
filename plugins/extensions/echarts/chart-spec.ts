@@ -161,6 +161,15 @@ export function normalizeChartInput(args: unknown): ChartSpec {
     : readSeries(args.series, categories.length);
   if (chartType === 'pie' && series.length > 1)
     throw new Error('A pie chart renders exactly one series; send one series or use a bar chart.');
+  const horizontal = readBoolean(args.horizontal, 'horizontal');
+  const stacked = readBoolean(args.stacked, 'stacked');
+  const smooth = readBoolean(args.smooth, 'smooth');
+  if (horizontal && chartType !== 'bar')
+    throw new Error('horizontal is supported only by bar charts.');
+  if (stacked && !['bar', 'line', 'area'].includes(chartType))
+    throw new Error('stacked is supported only by bar, line and area charts.');
+  if (smooth && !['line', 'area'].includes(chartType))
+    throw new Error('smooth is supported only by line and area charts.');
   return {
     title: readText(args.title, 'title', MAX_TITLE_LENGTH) ?? 'Chart',
     chartType: chartType as ChartType,
@@ -168,9 +177,56 @@ export function normalizeChartInput(args: unknown): ChartSpec {
     series,
     unit: readText(args.unit, 'unit', MAX_UNIT_LENGTH),
     note: readText(args.note, 'note', MAX_NOTE_LENGTH),
-    horizontal: readBoolean(args.horizontal, 'horizontal'),
-    stacked: readBoolean(args.stacked, 'stacked'),
-    smooth: readBoolean(args.smooth, 'smooth'),
+    horizontal,
+    stacked,
+    smooth,
+  };
+}
+
+/**
+ * Convert a chart to another supported type without leaving the series in an
+ * incompatible shape. Categorical charts use aligned category/value arrays;
+ * scatter charts use explicit [x, y] pairs.
+ */
+export function convertChartType(spec: ChartSpec, chartType: ChartType): ChartSpec {
+  if (spec.chartType === chartType) return spec;
+  if (chartType === 'pie' && spec.series.length !== 1)
+    throw new Error('A pie chart requires exactly one series. Select one series before switching.');
+
+  let categories = spec.categories;
+  let series: ChartSeries[];
+  if (chartType === 'scatter') {
+    series = spec.series.map(entry => ({
+      name: entry.name,
+      data: entry.data.map((value, index) => [index, value] as [number, number]),
+    }));
+    categories = [];
+  } else if (spec.chartType === 'scatter') {
+    const first = spec.series[0]?.data as [number, number][] | undefined;
+    if (!first?.length) throw new Error('Scatter chart has no points to convert.');
+    const xValues = first.map(point => point[0]);
+    for (const entry of spec.series) {
+      const points = entry.data as [number, number][];
+      if (points.length !== xValues.length || points.some((point, index) => point[0] !== xValues[index]))
+        throw new Error('Scatter series must share the same X coordinates before converting to a categorical chart.');
+    }
+    categories = xValues.map(String);
+    series = spec.series.map(entry => ({
+      name: entry.name,
+      data: (entry.data as [number, number][]).map(point => point[1]),
+    }));
+  } else {
+    series = spec.series.map(entry => ({ name: entry.name, data: [...entry.data] as number[] }));
+  }
+
+  return {
+    ...spec,
+    chartType,
+    categories,
+    series,
+    horizontal: chartType === 'bar' ? spec.horizontal : false,
+    stacked: ['bar', 'line', 'area'].includes(chartType) ? spec.stacked : false,
+    smooth: ['line', 'area'].includes(chartType) ? spec.smooth : false,
   };
 }
 
