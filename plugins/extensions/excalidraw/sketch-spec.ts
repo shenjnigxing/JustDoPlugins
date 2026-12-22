@@ -364,8 +364,10 @@ export function normalizeSketchInput(
       throw new Error(
         `elements[${index}].type must be one of: ${SKETCH_ELEMENT_KINDS.join(', ')}.`,
       );
-    if (SHAPE_KINDS.includes(kind as ShapeKind))
+    if (SHAPE_KINDS.includes(kind as ShapeKind)) {
+      assertKnownFields(entry, SHAPE_FIELDS, `elements[${index}]`);
       return normalizeShape(entry, index, kind as ShapeKind);
+    }
     if (kind === 'text') {
       assertKnownFields(entry, TEXT_FIELDS, `elements[${index}]`);
       return normalizeText(entry, index);
