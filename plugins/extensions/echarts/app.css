@@ -1,0 +1,130 @@
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-muted: #f4f6f8;
+  --border: #dfe3e8;
+  --text: #23262b;
+  --text-muted: #6b7280;
+  --accent: #4c7cf3;
+  --accent-contrast: #ffffff;
+  --host-header-height: 0px;
+  --host-header-left: 0px;
+  --host-header-right: 0px;
+}
+
+body[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #1f2329;
+  --surface-muted: #262b32;
+  --border: #39404a;
+  --text: #e7e9ec;
+  --text-muted: #9aa2ae;
+  --accent: #6f9bff;
+  --accent-contrast: #10131a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px calc(10px + var(--host-header-left)) calc(8px + var(--host-header-right));
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  margin-top: var(--host-header-height);
+}
+
+.types,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 10px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+button.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.chart {
+  flex: 1 1 auto;
+  min-height: 260px;
+}
+
+.table-wrap {
+  max-height: 180px;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--border);
+  padding: 4px 10px;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-muted);
+}

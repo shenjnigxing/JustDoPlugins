@@ -1,0 +1,26 @@
+{
+  "id": "echarts-app",
+  "name": "ECharts",
+  "version": "0.1.0",
+  "description": "Render interactive charts from tabular data with the bundled offline ECharts renderer.",
+  "enabledByDefault": false,
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "gatewayMethodDispatch": ["authenticated-request"]
+  },
+  "categories": ["productivity"],
+  "skills": ["./skills"],
+  "mcpServers": {
+    "echarts": {
+      "command": "node",
+      "args": ["./dist/server.cjs"]
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

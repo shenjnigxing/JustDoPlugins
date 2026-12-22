@@ -1,0 +1,87 @@
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --surface-muted: #f4f6f8;
+  --border: #dfe3e8;
+  --text: #23262b;
+  --text-muted: #6b7280;
+  --accent: #6965db;
+  --accent-contrast: #ffffff;
+  --host-header-height: 0px;
+  --host-header-left: 0px;
+  --host-header-right: 0px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+}
+
+#excalidraw-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px calc(10px + var(--host-header-left)) calc(8px + var(--host-header-right));
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  margin-top: var(--host-header-height);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 10px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.canvas {
+  flex: 1 1 auto;
+  min-height: 320px;
+}
+
+.excalidraw {
+  height: 100%;
+}

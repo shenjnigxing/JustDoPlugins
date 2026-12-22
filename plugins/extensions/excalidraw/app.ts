@@ -1,0 +1,361 @@
+import {
+  Excalidraw,
+  exportToCanvas,
+  exportToSvg,
+  serializeAsJSON,
+} from '@excalidraw/excalidraw';
+import '@excalidraw/excalidraw/index.css';
+import { App } from '@modelcontextprotocol/ext-apps';
+import * as React from 'react';
+import { createRoot } from 'react-dom/client';
+
+import {
+  EXCALIDRAW_UPDATE_TOOL,
+  buildSceneElements,
+  describeSketch,
+  toSketchElements,
+  type SketchSpec,
+} from './sketch-spec';
+
+const STRINGS = {
+  zh: {
+    save: '保存',
+    png: 'PNG 导出',
+    svg: 'SVG 导出',
+    copy: '复制 JSON',
+    empty: '等待草图数据',
+    loaded: '已载入草图',
+    saved: '已保存修改',
+    exported: '已导出 {name}',
+    copied: '已复制 JSON',
+    failed: '操作失败',
+    unsaved: '有未保存的修改',
+  },
+  en: {
+    save: 'Save',
+    png: 'Export PNG',
+    svg: 'Export SVG',
+    copy: 'Copy JSON',
+    empty: 'Waiting for sketch data',
+    loaded: 'Sketch loaded',
+    saved: 'Sketch updated',
+    exported: 'Exported {name}',
+    copied: 'Copied JSON',
+    failed: 'Action failed',
+    unsaved: 'Unsaved changes',
+  },
+} as const;
+
+type Locale = keyof typeof STRINGS;
+
+const locale = (): Locale =>
+  typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh')
+    ? 'zh'
+    : 'en';
+
+const app = new App(
+  { name: 'excalidraw', version: '0.1.0' },
+  { experimental: { 'ui/shared-header': { version: 1 } } },
+);
+
+const root = document.createElement('div');
+root.id = 'excalidraw-app';
+document.body.append(root);
+
+let strings = STRINGS[locale()];
+let sketchId = '';
+let spec: SketchSpec | undefined;
+let sceneElements: readonly Record<string, unknown>[] = [];
+let sceneAppState: Record<string, unknown> = {};
+let loadedSignature = '';
+let sceneVersion = 0;
+let reactRoot: ReturnType<typeof createRoot> | undefined;
+
+/**
+ * The optional shared header lets the host own the title row. When it is
+ * present the app keeps its controls in the middle band and leaves the
+ * reserved space untouched.
+ */
+const applySharedHeader = () => {
+  const context = app.getHostContext() as
+    | { 'ui/shared-header'?: { height?: number; left?: number; right?: number } | null }
+    | undefined;
+  const header = context?.['ui/shared-header'];
+  const element = document.documentElement;
+  if (header && typeof header.height === 'number') {
+    element.style.setProperty('--host-header-height', `${header.height}px`);
+    element.style.setProperty('--host-header-left', `${header.left ?? 0}px`);
+    element.style.setProperty('--host-header-right', `${header.right ?? 0}px`);
+    element.dataset['sharedHeader'] = 'true';
+    return;
+  }
+  element.removeProperty('--host-header-height');
+  element.removeProperty('--host-header-left');
+  element.removeProperty('--host-header-right');
+  delete element.dataset['sharedHeader'];
+};
+
+const fileName = (title: string) =>
+  title.replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || 'sketch';
+
+const status = (message: string) => {
+  const element = root.querySelector<HTMLElement>('#status');
+  if (element) element.textContent = message;
+};
+
+const signature = (elements: readonly Record<string, unknown>[]) =>
+  elements
+    .map(
+      element =>
+        `${String(element.id)}:${String(element.version)}:${element.isDeleted ? '1' : '0'}`,
+    )
+    .join('|');
+
+const visibleElements = () => sceneElements.filter(element => element.isDeleted !== true);
+
+const publishContext = async () => {
+  if (!spec) return;
+  const capabilities = app.getHostCapabilities() as { updateModelContext?: unknown } | undefined;
+  if (!capabilities?.updateModelContext) return;
+  try {
+    await app.updateModelContext({
+      content: [{ type: 'text', text: describeSketch(spec, locale()) }],
+    });
+  } catch {
+    // The host may reject context updates; the board stays usable.
+  }
+};
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Unreadable export'));
+    reader.readAsDataURL(blob);
+  });
+
+const deliver = async (blob: Blob, name: string, mimeType: string) => {
+  const capabilities = app.getHostCapabilities() as { downloadFile?: unknown } | undefined;
+  if (capabilities?.downloadFile && typeof app.downloadFile === 'function') {
+    const result = await app.downloadFile({
+      contents: [
+        {
+          type: 'resource',
+          resource: {
+            uri: `file:///${encodeURIComponent(name)}`,
+            mimeType,
+            blob: await toBase64(blob),
+          },
+        },
+      ],
+    });
+    if (!result.isError) {
+      status(strings.exported.replace('{name}', name));
+      return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+  status(strings.exported.replace('{name}', name));
+};
+
+const exportPng = async () => {
+  if (!spec) return;
+  try {
+    const canvas = await exportToCanvas({
+      elements: visibleElements(),
+      appState: {
+        ...sceneAppState,
+        exportBackground: true,
+        viewBackgroundColor:
+          typeof sceneAppState.viewBackgroundColor === 'string'
+            ? sceneAppState.viewBackgroundColor
+            : '#ffffff',
+      },
+      files: {},
+      exportPadding: 12,
+      maxWidthOrHeight: 2400,
+    } as never);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) {
+      status(strings.failed);
+      return;
+    }
+    await deliver(blob, `${fileName(spec.title)}.png`, 'image/png');
+  } catch {
+    status(strings.failed);
+  }
+};
+
+const exportSvg = async () => {
+  if (!spec) return;
+  try {
+    const svg = await exportToSvg({
+      elements: visibleElements(),
+      appState: {
+        ...sceneAppState,
+        exportBackground: true,
+        viewBackgroundColor:
+          typeof sceneAppState.viewBackgroundColor === 'string'
+            ? sceneAppState.viewBackgroundColor
+            : '#ffffff',
+      },
+      files: {},
+      exportPadding: 12,
+    } as never);
+    const markup = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([markup], { type: 'image/svg+xml' });
+    await deliver(blob, `${fileName(spec.title)}.svg`, 'image/svg+xml');
+  } catch {
+    status(strings.failed);
+  }
+};
+
+const copyJson = async () => {
+  if (!spec) return;
+  const json = serializeAsJSON(visibleElements(), sceneAppState as never, {}, 'local');
+  try {
+    await navigator.clipboard.writeText(json);
+    status(strings.copied);
+    return;
+  } catch {
+    // Clipboard access can be denied inside the sandbox; fall back to a selection.
+  }
+  const area = document.createElement('textarea');
+  area.value = json;
+  area.setAttribute('readonly', 'true');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.append(area);
+  area.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  area.remove();
+  status(copied ? strings.copied : strings.failed);
+};
+
+const saveSketch = async () => {
+  if (!sketchId || !spec) {
+    status(strings.failed);
+    return;
+  }
+  const elements = toSketchElements(sceneElements);
+  if (elements.length === 0) {
+    status(strings.failed);
+    return;
+  }
+  try {
+    const result = await app.callServerTool({
+      name: EXCALIDRAW_UPDATE_TOOL,
+      arguments: { sketchId, title: spec.title, elements },
+    });
+    if (result.isError) {
+      status(strings.failed);
+      return;
+    }
+    const content = result.structuredContent as { sketch?: SketchSpec } | undefined;
+    if (content?.sketch) spec = content.sketch;
+    loadedSignature = signature(sceneElements);
+    status(strings.saved);
+    await publishContext();
+  } catch {
+    status(strings.failed);
+  }
+};
+
+const renderCanvas = () => {
+  const container = root.querySelector<HTMLElement>('#canvas');
+  if (!container || !spec) return;
+  const scene = spec;
+  reactRoot ??= createRoot(container);
+  reactRoot.render(
+    React.createElement(Excalidraw as never, {
+      key: sceneVersion,
+      initialData: () => ({
+        elements: buildSceneElements(scene),
+        appState: { viewBackgroundColor: scene.background },
+        files: {},
+      }),
+      onChange: (
+        elements: readonly Record<string, unknown>[],
+        appState: Record<string, unknown>,
+      ) => {
+        sceneElements = elements;
+        sceneAppState = appState;
+        const next = signature(elements);
+        if (loadedSignature === '') {
+          // The first change after loading is the baseline of the current scene.
+          loadedSignature = next;
+          return;
+        }
+        if (next !== loadedSignature) status(strings.unsaved);
+      },
+    }),
+  );
+};
+
+const buildUi = () => {
+  root.innerHTML = [
+    '<div class="toolbar">',
+    '<div class="actions">',
+    '<button type="button" data-action="save" class="primary"></button>',
+    '<button type="button" data-action="png"></button>',
+    '<button type="button" data-action="svg"></button>',
+    '<button type="button" data-action="copy"></button>',
+    '</div>',
+    '<span class="status" id="status" role="status"></span>',
+    '</div>',
+    '<div class="canvas" id="canvas"></div>',
+  ].join('');
+
+  const label = (action: string, text: string) => {
+    const button = root.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
+    if (button) button.textContent = text;
+  };
+  label('save', strings.save);
+  label('png', strings.png);
+  label('svg', strings.svg);
+  label('copy', strings.copy);
+
+  root.addEventListener('click', event => {
+    const target = event.target as HTMLElement | null;
+    const button = target?.closest<HTMLButtonElement>('button[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === 'save') void saveSketch();
+    else if (action === 'png') void exportPng();
+    else if (action === 'svg') void exportSvg();
+    else if (action === 'copy') void copyJson();
+  });
+};
+
+buildUi();
+status(strings.empty);
+applySharedHeader();
+app.onhostcontextchanged = applySharedHeader;
+
+app.ontoolresult = async result => {
+  const content = result?.structuredContent as
+    | { sketchId?: string; sketch?: SketchSpec }
+    | undefined;
+  if (!content?.sketch) return;
+  sketchId = content.sketchId ?? '';
+  spec = content.sketch;
+  sceneVersion += 1;
+  renderCanvas();
+  loadedSignature = '';
+  status(strings.loaded);
+  await publishContext();
+};

@@ -1,0 +1,38 @@
+{
+  "name": "@local-mcp/excalidraw-app",
+  "version": "0.1.0",
+  "mcpApp": {
+    "contractVersion": 1
+  },
+  "description": "Draw an editable offline Excalidraw sketch in the conversation.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.16.0 <25"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "openclaw.plugin.json",
+    "skills"
+  ],
+  "openclaw": {
+    "extensions": [
+      "./dist/extension.cjs"
+    ]
+  },
+  "bin": {
+    "excalidraw-mcp-app": "dist/server.cjs"
+  },
+  "scripts": {
+    "start": "node dist/server.cjs"
+  },
+  "devDependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "esbuild": "0.28.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

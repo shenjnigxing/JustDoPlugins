@@ -1,0 +1,36 @@
+{
+  "name": "@local-mcp/echarts-app",
+  "version": "0.1.0",
+  "mcpApp": {
+    "contractVersion": 1
+  },
+  "description": "Render interactive charts from tabular data with ECharts, fully offline.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.16.0 <25"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "openclaw.plugin.json",
+    "skills"
+  ],
+  "openclaw": {
+    "extensions": [
+      "./dist/extension.cjs"
+    ]
+  },
+  "bin": {
+    "echarts-mcp-app": "dist/server.cjs"
+  },
+  "scripts": {
+    "start": "node dist/server.cjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "echarts": "6.1.0",
+    "esbuild": "0.28.1"
+  }
+}

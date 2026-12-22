@@ -1,0 +1,26 @@
+{
+  "id": "excalidraw-app",
+  "name": "Excalidraw",
+  "version": "0.1.0",
+  "description": "Draw an editable offline Excalidraw sketch in the conversation.",
+  "enabledByDefault": false,
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "gatewayMethodDispatch": ["authenticated-request"]
+  },
+  "categories": ["productivity"],
+  "skills": ["./skills"],
+  "mcpServers": {
+    "excalidraw": {
+      "command": "node",
+      "args": ["./dist/server.cjs"]
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
