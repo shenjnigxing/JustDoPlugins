@@ -24,7 +24,11 @@ const STRINGS = {
     save: '保存',
     png: 'PNG 导出',
     svg: 'SVG 导出',
-    copy: '复制 JSON',
+    copy: 'JSON',
+    saveHint: '保存草图',
+    pngHint: '导出 PNG',
+    svgHint: '导出 SVG',
+    copyHint: '复制 JSON',
     empty: '等待草图数据',
     loaded: '已载入草图',
     saved: '已保存修改',
@@ -37,7 +41,11 @@ const STRINGS = {
     save: 'Save',
     png: 'Export PNG',
     svg: 'Export SVG',
-    copy: 'Copy JSON',
+    copy: 'JSON',
+    saveHint: 'Save sketch',
+    pngHint: 'Export PNG',
+    svgHint: 'Export SVG',
+    copyHint: 'Copy JSON',
     empty: 'Waiting for sketch data',
     loaded: 'Sketch loaded',
     saved: 'Sketch updated',
@@ -84,17 +92,29 @@ const applySharedHeader = () => {
     | { 'ui/shared-header'?: { height?: number; left?: number; right?: number } | null }
     | undefined;
   const header = context?.['ui/shared-header'];
+  const height = header?.height;
+  const left = header?.left ?? 0;
+  const right = header?.right ?? 0;
+  const valid =
+    Number.isFinite(height) &&
+    height! >= 24 &&
+    height! <= 64 &&
+    Number.isFinite(left) &&
+    left >= 0 &&
+    Number.isFinite(right) &&
+    right >= 0 &&
+    left + right < window.innerWidth;
   const element = document.documentElement;
-  if (header && typeof header.height === 'number') {
-    element.style.setProperty('--host-header-height', `${header.height}px`);
-    element.style.setProperty('--host-header-left', `${header.left ?? 0}px`);
-    element.style.setProperty('--host-header-right', `${header.right ?? 0}px`);
+  if (valid) {
+    element.style.setProperty('--host-header-height', `${height}px`);
+    element.style.setProperty('--host-header-left', `${left}px`);
+    element.style.setProperty('--host-header-right', `${right}px`);
     element.dataset['sharedHeader'] = 'true';
     return;
   }
-  element.removeProperty('--host-header-height');
-  element.removeProperty('--host-header-left');
-  element.removeProperty('--host-header-right');
+  element.style.removeProperty('--host-header-height');
+  element.style.removeProperty('--host-header-left');
+  element.style.removeProperty('--host-header-right');
   delete element.dataset['sharedHeader'];
 };
 
@@ -110,13 +130,12 @@ const signature = (
   elements: readonly Record<string, unknown>[],
   appState: Record<string, unknown> = sceneAppState,
   files: Record<string, unknown> = sceneFiles,
-) => JSON.stringify({
-  elements: elements.map(element =>
-    `${String(element.id)}:${String(element.version)}:${element.isDeleted ? '1' : '0'}`,
-  ),
-  background: appState.viewBackgroundColor,
-  fileIds: Object.keys(files).sort(),
-});
+) => serializeAsJSON(
+  elements.filter(element => element.isDeleted !== true),
+  appState as never,
+  files as never,
+  'local',
+);
 
 const visibleElements = () => sceneElements.filter(element => element.isDeleted !== true);
 
@@ -258,24 +277,47 @@ const saveSketch = async () => {
     status(strings.failed);
     return;
   }
+  const targetSketchId = sketchId;
+  const targetSceneVersion = sceneVersion;
+  const targetTitle = spec.title;
   const elements = toSketchElements(sceneElements);
-  const sceneJson = serializeAsJSON(visibleElements(), sceneAppState as never, sceneFiles as never, 'local');
+  const sceneJson = serializeAsJSON(
+    visibleElements(),
+    sceneAppState as never,
+    sceneFiles as never,
+    'local',
+  );
+  const savedSignature = signature(sceneElements, sceneAppState, sceneFiles);
   try {
     const result = await app.callServerTool({
       name: EXCALIDRAW_UPDATE_TOOL,
-      arguments: { sketchId, title: spec.title, elements, sceneJson }, 
+      arguments: { sketchId: targetSketchId, title: targetTitle, elements, sceneJson },
     });
     if (result.isError) {
-      status(strings.failed);
+      if (sketchId === targetSketchId && sceneVersion === targetSceneVersion)
+        status(strings.failed);
       return;
     }
-    const content = result.structuredContent as { sketch?: SketchSpec } | undefined;
-    if (content?.sketch) spec = content.sketch;
-    loadedSignature = signature(sceneElements, sceneAppState, sceneFiles);
-    status(strings.saved);
+    const content = result.structuredContent as
+      | { sketchId?: string; sketch?: SketchSpec }
+      | undefined;
+    if (!content?.sketch || content.sketchId !== targetSketchId)
+      throw new Error('The host returned an invalid sketch save receipt.');
+    // A late save from an older view must never replace the newly opened sketch.
+    if (sketchId !== targetSketchId || sceneVersion !== targetSceneVersion) return;
+    spec = content.sketch;
+    // Mark only the exact snapshot sent to the server as saved. Edits made while
+    // the request was in flight remain dirty and can be saved in a second pass.
+    loadedSignature = savedSignature;
+    status(
+      signature(sceneElements, sceneAppState, sceneFiles) === savedSignature
+        ? strings.saved
+        : strings.unsaved,
+    );
     await publishContext();
   } catch {
-    status(strings.failed);
+    if (sketchId === targetSketchId && sceneVersion === targetSceneVersion)
+      status(strings.failed);
   }
 };
 
@@ -321,7 +363,8 @@ const renderCanvas = () => {
 
 const buildUi = () => {
   root.innerHTML = [
-    '<div class="toolbar">',
+    '<div class="toolbar" data-app-toolbar>',
+    '<strong class="app-title" data-app-title></strong>',
     '<div class="actions">',
     '<button type="button" data-action="save" class="primary"></button>',
     '<button type="button" data-action="png"></button>',
@@ -330,17 +373,20 @@ const buildUi = () => {
     '</div>',
     '<span class="status" id="status" role="status"></span>',
     '</div>',
-    '<div class="canvas" id="canvas"></div>',
+    '<div class="canvas" id="canvas" data-app-content></div>',
   ].join('');
 
-  const label = (action: string, text: string) => {
+  const label = (action: string, text: string, accessibleText = text) => {
     const button = root.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
-    if (button) button.textContent = text;
+    if (!button) return;
+    button.textContent = text;
+    button.setAttribute('aria-label', accessibleText);
+    button.title = accessibleText;
   };
-  label('save', strings.save);
-  label('png', strings.png);
-  label('svg', strings.svg);
-  label('copy', strings.copy);
+  label('save', strings.save, strings.saveHint);
+  label('png', strings.png, strings.pngHint);
+  label('svg', strings.svg, strings.svgHint);
+  label('copy', strings.copy, strings.copyHint);
 
   root.addEventListener('click', event => {
     const target = event.target as HTMLElement | null;
@@ -366,6 +412,8 @@ app.ontoolresult = async result => {
   if (!content?.sketch) return;
   sketchId = content.sketchId ?? '';
   spec = content.sketch;
+  const title = root.querySelector<HTMLElement>('[data-app-title]');
+  if (title) title.textContent = spec.title;
   sceneVersion += 1;
   renderCanvas();
   loadedSignature = '';

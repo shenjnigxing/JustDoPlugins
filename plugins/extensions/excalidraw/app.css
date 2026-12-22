@@ -8,8 +8,8 @@
   --accent: #6965db;
   --accent-contrast: #ffffff;
   --host-header-height: 0px;
-  --host-header-left: 0px;
-  --host-header-right: 0px;
+  --host-header-left: 10px;
+  --host-header-right: 10px;
 }
 
 * {
@@ -40,10 +40,47 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px calc(10px + var(--host-header-left)) calc(8px + var(--host-header-right));
+  min-height: 44px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-muted);
-  margin-top: var(--host-header-height);
+}
+
+.app-title {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+html[data-shared-header='true'] .toolbar {
+  height: var(--host-header-height);
+  min-height: var(--host-header-height);
+  max-height: var(--host-header-height);
+  flex: 0 0 var(--host-header-height);
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow: hidden;
+  padding: 0 var(--host-header-right) 0 var(--host-header-left);
+}
+
+html[data-shared-header='true'] .app-title,
+html[data-shared-header='true'] .status {
+  display: none;
+}
+
+html[data-shared-header='true'] .actions {
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-width: 0;
+}
+
+html[data-shared-header='true'] .toolbar button {
+  flex: 0 0 auto;
+  padding: 2px 4px;
+  font-size: 10px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .actions {

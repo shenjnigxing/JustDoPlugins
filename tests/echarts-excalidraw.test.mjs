@@ -72,6 +72,19 @@ test('Excalidraw store persists editable scenes and supports an empty saved canv
     });
     assert.equal(updated.sketch.title, 'Edited order flow');
     assert.equal(updated.sketch.sceneJson, sceneJson);
+    assert.throws(() => store.update({ sketchId: created.sketchId, sceneJson: '{invalid' }), /valid JSON/);
+    assert.throws(
+      () => store.update({
+        sketchId: created.sketchId,
+        sceneJson: JSON.stringify({ elements: Array.from({ length: 1001 }, () => ({})) }),
+      }),
+      /valid bounded Excalidraw scene/,
+    );
+    assert.throws(
+      () => store.update({ sketchId: created.sketchId, sceneJson: 'x'.repeat(1_000_001) }),
+      /at most 1000000 characters/,
+    );
+    assert.equal(store.get(created.sketchId).sceneJson, sceneJson, 'Rejected updates must not mutate the stored scene');
     assert.throws(() => store.update({ sketchId: 'missing-sketch', title: 'Lost' }), /Unknown sketch/);
     store.close();
     store = undefined;
