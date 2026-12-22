@@ -279,14 +279,21 @@ const renderCanvas = () => {
   const container = root.querySelector<HTMLElement>('#canvas');
   if (!container || !spec) return;
   const scene = spec;
+  const initialElements = buildSceneElements(scene);
+  const initialAppState = buildSceneAppState(scene);
+  const initialFiles = buildSceneFiles(scene);
+  sceneElements = initialElements;
+  sceneAppState = initialAppState;
+  sceneFiles = initialFiles;
+  loadedSignature = signature(initialElements);
   reactRoot ??= createRoot(container);
   reactRoot.render(
     React.createElement(Excalidraw as never, {
       key: sceneVersion,
       initialData: () => ({
-        elements: buildSceneElements(scene),
-        appState: buildSceneAppState(scene),
-        files: buildSceneFiles(scene),
+        elements: initialElements,
+        appState: initialAppState,
+        files: initialFiles,
       }),
       onChange: (
         elements: readonly Record<string, unknown>[],
