@@ -140,6 +140,8 @@ const elementSchema = {
   items: { oneOf: [shapeSchema, textSchema, arrowSchema, lineSchema] },
 };
 
+const editableElementSchema = { ...elementSchema, minItems: 0 };
+
 /** Sketch state lives in the MCP process; the native runtime owns the transcript. */
 export function createSketchStore() {
   const sketches = new Map<string, SketchSpec>();
@@ -161,7 +163,7 @@ export function createSketchStore() {
         title: input.title ?? current.title,
         background: input.background ?? current.background,
         elements: input.elements ?? current.elements,
-      });
+      }, { allowEmpty: true });
       sketches.set(sketchId, next);
       return { sketchId, sketch: next };
     },
@@ -313,12 +315,12 @@ export function createSketchServer(openResource: () => Promise<{ read: () => Pro
             sketchId: { type: 'string', description: 'Identifier of the sketch to update.' },
             title: { type: 'string', maxLength: MAX_TITLE_LENGTH },
             background: { type: 'string', description: 'Canvas background as #rrggbb.' },
-            elements: elementSchema,
+            elements: editableElementSchema,
           },
           required: ['sketchId'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
         _meta: { ui: { resourceUri: EXCALIDRAW_UI_RESOURCE, visibility: ['app'] } },
       },
     ],
