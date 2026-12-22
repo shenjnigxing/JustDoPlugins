@@ -55,7 +55,9 @@ export function createChartStore(dataDirectory?: string) {
   const durable = dataDirectory
     ? new SqliteRecordStore<ChartSpec>(path.join(dataDirectory, 'charts.sqlite'), 'echarts')
     : undefined;
-  const charts = new Map<string, ChartSpec>(durable?.values() ?? []);
+  const charts = new Map<string, ChartSpec>(
+    (durable?.values() ?? []).map(([id, value]) => [id, normalizeChartInput(value)]),
+  );
   return {
     create(args: unknown): StoredChart {
       const chart = normalizeChartInput(args);
