@@ -111,7 +111,7 @@ export function createChartServer(
     {
       capabilities: { tools: {}, resources: {} },
       instructions:
-        'Render offline charts with create_chart. Supply categories and numeric series; the plugin owns the rendering, the legend, the theme and PNG/SVG export. The result embeds an interactive chart the user can switch, restyle and export.',
+        'Render offline charts with create_chart. Supply categories and numeric series for category charts, or [x, y] pairs for scatter charts; the plugin owns rendering, the legend, the theme and PNG/SVG export. The result embeds an interactive chart the user can switch, restyle and export.',
     },
   );
 
@@ -128,7 +128,7 @@ export function createChartServer(
         title: 'ECharts',
         icons: ICONS,
         description:
-          'Create an interactive offline chart in the conversation. Use for trends, comparisons, distributions and KPI breakdowns. Provide categories (axis labels) and one or more numeric series; the plugin renders bar, line, area, pie or scatter charts and lets the user switch type, theme and export PNG/SVG. Chinese labels are supported.',
+          'Create an interactive offline chart in the conversation. Use for trends, comparisons, distributions and KPI breakdowns. Provide categories and numeric series for bar, line, area or pie charts, or [x, y] pairs for scatter charts; the plugin renders the chart and lets the user switch type, theme and export PNG/SVG. Chinese labels are supported.',
         inputSchema: {
           type: 'object',
           properties: {
