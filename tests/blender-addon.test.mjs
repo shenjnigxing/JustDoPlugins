@@ -74,6 +74,15 @@ test('the Blender add-on manifest declares a valid extension', async () => {
   );
 });
 
+test('arbitrary Python execution is disabled until the user opts in', async () => {
+  const preferences = await readFile(join(ADDON, '__init__.py'), 'utf8');
+  const bridge = await readFile(join(ADDON, 'bridge.py'), 'utf8');
+  assert.match(preferences, /allow_python_execution:\s*BoolProperty\([\s\S]*?default=False/);
+  assert.match(preferences, /layout\.prop\(self, "allow_python_execution"\)/);
+  assert.match(bridge, /getattr\(preferences, "allow_python_execution", False\)/);
+  assert.match(bridge, /Arbitrary Python execution is disabled/);
+});
+
 test('the Blender add-on sources are valid Python', async () => {
   const files = ADDON_FILES.filter(name => name.endsWith('.py')).map(name => resolve(ADDON, name));
   const script = [
