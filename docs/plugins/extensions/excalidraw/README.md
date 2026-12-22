@@ -5,7 +5,7 @@
 ## 安装与打开
 
 从宿主的扩展入口导入 Excalidraw 的完整交付目录或对应 `.tgz`，然后启用 `excalidraw-app`。仓库生成的导入目录为 `dist/plugins/extensions/excalidraw/`，压缩包位于 `dist/archives/extensions/`。
-OpenClaw 管理 MCP 服务 `excalidraw`。白板由模型在消息中创建，宿主负责承载交互视图。停用和普通卸载不会影响已生成的草图记录。
+OpenClaw 管理 MCP 服务 `excalidraw`。白板由模型在消息中创建，宿主负责承载交互视图。停用和普通卸载不会影响已生成的草图记录；前提是宿主保留该插件的数据目录。
 
 ## 基本使用
 
