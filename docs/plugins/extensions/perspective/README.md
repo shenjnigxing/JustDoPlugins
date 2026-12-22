@@ -2,6 +2,18 @@
 
 用 Perspective 透视和汇总表格，把指标放在图表里比较，并通过联动筛选核对明细。分析文档可以保存后继续编辑，也可以导出当前面板结果或完整分析。
 
+## 上游项目与官方学习资源
+
+本扩展基于 [FINOS Perspective](https://perspective.finos.org/) 构建。Perspective 是面向实时、大规模数据分析的开源数据引擎与交互式数据网格，核心思路是将数据加载到分析视图中，再通过分组、透视、筛选、聚合和图表进行探索。上游支持多种数据格式、丰富的 viewer 与查询能力；本扩展采用随包锁定版本及离线资源，并对格式、图表、容量和宿主集成范围作了明确约束。
+
+- [Perspective 官方网站](https://perspective.finos.org/)
+- [官方文档与项目入口](https://github.com/finos/perspective)
+- [Perspective Viewer 指南](https://docs.rs/perspective/latest/perspective/)
+- [官方示例与演示](https://perspective.finos.org/)
+- [当前集成版本 Perspective 5.12.0](https://github.com/perspective-dev/perspective/releases/tag/v5.12.0)
+
+**在本扩展中怎么用：** 可从应用首页导入 CSV、TSV、JSON、NDJSON 或 Arrow 文件，也可以让助手根据你提供的记录和分析问题调用 `analyze_data`。打开分析后，选择分组字段、数值列、聚合方式和图表类型；通过筛选器缩小范围，点击概览图启用面板联动，再用 Datagrid 核对明细。完成后点击保存，后续可从文档库重新打开；导出菜单可下载当前结果、图表图片或完整分析 JSON。开始前请查看本文“能力与格式”中的容量上限和未接入的上游功能，避免把上游全量能力误认为本扩展均已开放。
+
 ## 安装与打开
 
 在 OpenClaw 中导入并启用 `perspective-app`。可以使用完整的扩展目录或对应的 `.tgz` 包。仓库生成的导入目录为 `dist/plugins/extensions/perspective/`，压缩包位于 `dist/archives/extensions/`。运行使用宿主提供的 Node 24。
