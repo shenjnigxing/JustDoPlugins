@@ -1,6 +1,6 @@
 # 安装与使用
 
-安装 Univer 后可编辑工作簿，安装 Perspective 后可将数据整理成透视表和联动图表。两款插件使用同一套扩展安装流程。各自支持的文件格式和工具见[原生扩展列表](../plugins/extensions/README.md)。
+安装 Univer 后可编辑工作簿，安装 Perspective 后可将数据整理成透视表和联动图表，安装 Blender 后可检查并受控修改本机已打开的 Blender 场景。三款插件使用同一套扩展安装流程，各自支持的文件格式和工具见[原生扩展列表](../plugins/extensions/README.md)。
 
 ## 安装准备
 
@@ -14,10 +14,20 @@
 2. 导入完成后，按宿主支持的流程启用父扩展。
 3. 确认扩展声明的 MCP 服务已发现，再从应用入口或模型创建工具打开。
 
-可导入生成的 `dist/plugins/extensions/univer/`、`dist/plugins/extensions/perspective/` 或 `dist/archives/extensions/` 下对应的压缩包。以上路径均以仓库根目录为基准。
+可导入生成的 `dist/plugins/extensions/univer/`、`dist/plugins/extensions/perspective/`、`dist/plugins/extensions/blender/` 或 `dist/archives/extensions/` 下对应的压缩包。以上路径均以仓库根目录为基准。
 
 插件随包包含静态资源与服务代码。运行使用宿主的 Node 24，不需要手工安装依赖、设置 API Key 或下载浏览器资源；附带的 MCP 服务由 OpenClaw 自动管理。
 已经导入原生扩展时，不要重复手工配置同名 MCP 服务，以免覆盖原生服务。
+
+## 安装 Blender 桥接
+
+Blender 扩展需要本机已安装 Blender，并启用随扩展交付的 Blender 扩展包。
+
+1. 在交付目录中找到 `dist/blender_bridge.zip`。
+2. 在 Blender 中选择「编辑 > 偏好设置 > 附加组件」，从磁盘安装该 zip，或把 zip 直接拖入 Blender 窗口。
+3. 在 3D 视图侧栏的「OpenClaw」标签中启动桥接。桥接默认监听 `127.0.0.1:9765`，端口可在扩展偏好设置中修改。
+
+桥接只监听回环地址并校验每次会话的令牌。没有启动桥接时，扩展会明确报告 Blender 不可达，而不是返回伪造的场景数据。
 
 ## 打开与保存
 
@@ -31,7 +41,9 @@
 
 ## 停用、卸载与数据
 
-两个扩展声明需要持久插件目录，宿主通过插件数据 SDK 准备目录，并把同一绝对路径提供给 MCP 的 `PLUGIN_DATA` 和扩展的 `config.dataDirectory`。插件通过 SDK 实时配置读取自身目录，不猜宿主路径，也不依赖注册时快照；目录和配置可在线准备，不因目录准备停止或重启 Gateway。缺少配置时明确拒绝运行；本次不兼容旧默认目录，不自动读取、复制或删除旧文件。停用或卸载父扩展时，接入方须撤下它生成的 MCP 配置及应用入口，按数据保留策略处理用户文档。
+Univer 与 Perspective 两个扩展声明需要持久插件目录，宿主通过插件数据 SDK 准备目录，并把同一绝对路径提供给 MCP 的 `PLUGIN_DATA` 和扩展的 `config.dataDirectory`。插件通过 SDK 实时配置读取自身目录，不猜宿主路径，也不依赖注册时快照；目录和配置可在线准备，不因目录准备停止或重启 Gateway。缺少配置时明确拒绝运行；本次不兼容旧默认目录，不自动读取、复制或删除旧文件。停用或卸载父扩展时，接入方须撤下它生成的 MCP 配置及应用入口，按数据保留策略处理用户文档。
+
+Blender 扩展不声明持久插件目录，也不保存业务文档：场景事实只存在于用户已打开的 Blender 会话中。停用扩展或卸载 Blender 扩展包不会改动用户的 `.blend` 文件。
 
 备份文档库前先停用相关扩展并确认写入已结束，再复制整个 SDK 提供的数据目录，包括 SQLite WAL 和 Univer 的 `backups/`。原生源文件操作会核对 SDK 提供的目录与当前 MCP 服务的 `PLUGIN_DATA` 一致。
 

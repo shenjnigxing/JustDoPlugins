@@ -1,0 +1,35 @@
+{
+  "name": "@local-mcp/blender-app",
+  "version": "0.1.0",
+  "mcpApp": {
+    "contractVersion": 1
+  },
+  "description": "Inspect and control the Blender session that is open on this machine.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.16.0 <25"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "openclaw.plugin.json",
+    "skills"
+  ],
+  "openclaw": {
+    "extensions": [
+      "./dist/extension.cjs"
+    ]
+  },
+  "bin": {
+    "blender-mcp-app": "dist/server.cjs"
+  },
+  "scripts": {
+    "start": "node dist/server.cjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "2.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  }
+}

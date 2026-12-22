@@ -1,4 +1,3 @@
-import { App } from '@modelcontextprotocol/ext-apps';
 import { BarChart, LineChart, PieChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomComponent,
@@ -11,6 +10,8 @@ import * as echarts from 'echarts/core';
 import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
 
 import './app.css';
+
+import { applySharedHeader, createApp } from '../../../shared/app-presentation';
 import {
   ECHARTS_UPDATE_TOOL,
   buildChartOption,
@@ -44,6 +45,7 @@ const STRINGS = {
     png: 'PNG',
     svg: 'SVG',
     apply: '保存修改',
+    title: '图表标题',
     empty: '等待图表数据',
     saved: '已保存修改',
     exported: '已导出 {name}',
@@ -60,6 +62,7 @@ const STRINGS = {
     png: 'PNG',
     svg: 'SVG',
     apply: 'Save',
+    title: 'Chart title',
     empty: 'Waiting for chart data',
     saved: 'Chart updated',
     exported: 'Exported {name}',
@@ -75,10 +78,7 @@ const locale = (): Locale =>
     ? 'zh'
     : 'en';
 
-const app = new App(
-  { name: 'echarts', version: '0.1.0' },
-  { experimental: { 'ui/shared-header': { version: 1 } } },
-);
+const app = createApp({ name: 'echarts', version: '0.1.0' });
 
 const root = document.createElement('div');
 root.id = 'echarts-app';
@@ -91,30 +91,6 @@ let chartId = '';
 let theme: 'light' | 'dark' = 'light';
 let showLegend = true;
 let showTable = false;
-
-/**
- * The optional shared header lets the host own the title row. When it is
- * present the app keeps its controls in the middle band and leaves the
- * reserved space untouched.
- */
-const applySharedHeader = () => {
-  const context = app.getHostContext() as
-    | { 'ui/shared-header'?: { height?: number; left?: number; right?: number } | null }
-    | undefined;
-  const header = context?.['ui/shared-header'];
-  const element = document.documentElement;
-  if (header && typeof header.height === 'number') {
-    element.style.setProperty('--host-header-height', `${header.height}px`);
-    element.style.setProperty('--host-header-left', `${header.left ?? 0}px`);
-    element.style.setProperty('--host-header-right', `${header.right ?? 0}px`);
-    element.dataset['sharedHeader'] = 'true';
-    return;
-  }
-  element.removeProperty('--host-header-height');
-  element.removeProperty('--host-header-left');
-  element.removeProperty('--host-header-right');
-  delete element.dataset['sharedHeader'];
-};
 
 const status = (message: string) => {
   const element = root.querySelector<HTMLElement>('#status');
@@ -134,6 +110,9 @@ const renderTable = () => {
   wrapper.hidden = !showTable;
   table.replaceChildren();
   if (!showTable || !spec) return;
+  // The table rows are rendered from a snapshot; a later chart update must not
+  // change the rows that are already on screen.
+  const current = spec;
   const head = table.insertRow();
   if (spec.chartType === 'scatter') {
     for (const label of ['Series', 'X', 'Y']) {
@@ -162,12 +141,12 @@ const renderTable = () => {
     cell.textContent = series.name;
     head.append(cell);
   }
-  spec.categories.forEach((category, index) => {
+  current.categories.forEach((category, index) => {
     const row = table.insertRow();
     const label = document.createElement('td');
     label.textContent = category;
     row.append(label);
-    for (const series of spec.series) {
+    for (const series of current.series) {
       const cell = document.createElement('td');
       cell.textContent = String(series.data[index] ?? '');
       row.append(cell);
@@ -294,7 +273,8 @@ const setTheme = (next: 'light' | 'dark') => {
 
 const buildUi = () => {
   root.innerHTML = [
-    '<div class="toolbar">',
+    '<div class="toolbar" data-app-toolbar>',
+    '<input class="app-title" data-app-title maxlength="160">',
     '<div class="types" id="types"></div>',
     '<div class="actions">',
     '<button type="button" data-action="theme"></button>',
@@ -306,9 +286,12 @@ const buildUi = () => {
     '</div>',
     '<span class="status" id="status" role="status"></span>',
     '</div>',
-    '<div class="chart" id="chart"></div>',
+    '<div class="chart" id="chart" data-app-content></div>',
     '<div class="table-wrap" id="table-wrap" hidden><table id="data-table"></table></div>',
   ].join('');
+
+  const titleInput = root.querySelector<HTMLInputElement>('[data-app-title]');
+  if (titleInput) titleInput.setAttribute('aria-label', strings.title);
 
   const types = root.querySelector<HTMLElement>('#types');
   for (const type of ['bar', 'line', 'area', 'pie', 'scatter'] as ChartType[]) {
@@ -328,6 +311,15 @@ const buildUi = () => {
   label('png', strings.png);
   label('svg', strings.svg);
   label('apply', strings.apply);
+
+  root.addEventListener('input', event => {
+    const target = event.target as HTMLInputElement | null;
+    if (!target?.matches('[data-app-title]') || !spec) return;
+    // The draft title stays in the input until the chart is saved.
+    spec = { ...spec, title: target.value };
+    renderChart();
+    status(strings.unsaved);
+  });
 
   root.addEventListener('click', event => {
     const target = event.target as HTMLElement | null;
@@ -358,8 +350,8 @@ const buildUi = () => {
 
 buildUi();
 status(strings.empty);
-applySharedHeader();
-app.onhostcontextchanged = applySharedHeader;
+applySharedHeader(app);
+app.onhostcontextchanged = () => applySharedHeader(app);
 
 app.ontoolresult = async result => {
   const content = result?.structuredContent as
@@ -368,9 +360,15 @@ app.ontoolresult = async result => {
   if (!content?.chart) return;
   chartId = content.chartId ?? '';
   spec = content.chart;
+  const titleInput = root.querySelector<HTMLInputElement>('[data-app-title]');
+  if (titleInput) titleInput.value = spec.title;
   markActiveType();
   renderChart();
   renderTable();
   status(strings.saved);
   await publishContext();
 };
+
+// Without this handshake the host never receives the App capabilities and the
+// shared header layout can never be negotiated.
+void app.connect().then(() => applySharedHeader(app)).catch(() => status(strings.failed));

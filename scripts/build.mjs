@@ -11,6 +11,12 @@ import { buildDesktopCompanions, discoverDesktopCompanions } from './desktop-com
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
+
+/** A plugin namespace makes an esbuild input virtual instead of a real file. */
+const isVirtualModule = file => {
+  const head = file.replaceAll('\\', '/').split('/')[0];
+  return head.includes(':') && !/^[A-Za-z]:$/.test(head);
+};
 const requested = process.argv[2];
 const apps = await discoverApps();
 const companions = await discoverDesktopCompanions(root);
@@ -56,7 +62,10 @@ for (const name of apps.filter(name => !requested || requested === name)) {
     '<\\/style',
   );
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title><style>${css}</style></head><body><script type="module">${js}</script></body></html>`;
-  if (/<(?:script|link)[^>]+(?:src|href)=["']https?:/i.test(html))
+  // Offline bundles rewrite the social embed templates of third-party
+  // libraries to a blocked loopback address, so only a public origin breaks
+  // the delivery contract.
+  if (/<(?:script|link)[^>]+(?:src|href)=["']https?:\/\/(?!(?:127\.0\.0\.1|localhost)(?::|\/))/i.test(html))
     throw new Error('External browser asset detected.');
   await writeFile(join(output, 'app.html'), html);
   const server = await build({
@@ -146,7 +155,10 @@ for (const name of apps.filter(name => !requested || requested === name)) {
         'scripts/apps.mjs',
         'package.json',
         'package-lock.json',
-      ].filter(file => !file.replaceAll('\\', '/').includes('node_modules/')),
+      ]
+        // esbuild reports a plugin namespace as a virtual input; it is not a file.
+        .filter(file => !isVirtualModule(file))
+        .filter(file => !file.replaceAll('\\', '/').includes('node_modules/')),
     ),
   ].sort();
   const skillDirectory = join(root, 'plugins', 'extensions', name, 'skills');

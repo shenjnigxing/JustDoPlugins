@@ -7,9 +7,9 @@
   --text-muted: #6b7280;
   --accent: #4c7cf3;
   --accent-contrast: #ffffff;
-  --host-header-height: 0px;
-  --host-header-left: 0px;
-  --host-header-right: 0px;
+  --app-header-height: 46px;
+  --app-header-left: 10px;
+  --app-header-right: 10px;
 }
 
 body[data-theme='dark'] {
@@ -40,43 +40,79 @@ body {
   font-size: 13px;
 }
 
-#app {
+#echarts-app {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
 }
 
+/*
+ * The toolbar owns one row in every layout. The shared header hands over its
+ * measured height and insets, so the row stays exactly one row high and the
+ * editor below keeps its full width.
+ */
 .toolbar {
+  box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 8px calc(10px + var(--host-header-left)) calc(8px + var(--host-header-right));
+  height: var(--app-header-height);
+  min-height: 0;
+  padding: 4px var(--app-header-right) 4px var(--app-header-left);
   border-bottom: 1px solid var(--border);
   background: var(--surface-muted);
-  margin-top: var(--host-header-height);
+  flex: 0 0 auto;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.app-title {
+  flex: 0 1 auto;
+  min-width: 80px;
+  max-width: 40%;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  padding: 2px 6px;
+}
+
+.app-title:focus {
+  outline: 2px solid var(--accent);
 }
 
 .types,
 .actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 6px;
+  min-width: 0;
 }
 
 button {
+  flex: 0 0 auto;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   cursor: pointer;
   font: inherit;
-  padding: 4px 10px;
+  font-size: 12px;
+  padding: 2px 8px;
+  white-space: nowrap;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 button:hover {
   border-color: var(--accent);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 button.active {
@@ -92,12 +128,54 @@ button.primary {
 
 .status {
   margin-left: auto;
+  min-width: 0;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The host owns the title row while the shared header is active. */
+:root[data-shared-header] [data-app-title],
+:root[data-shared-header] .status {
+  display: none;
+}
+
+/*
+ * The available width is what the host left between the insets, so the
+ * toolbar measures its own content box and drops the least important actions
+ * before anything can leave the visible row.
+ */
+@container (max-width: 580px) {
+  .toolbar button[data-action='png'],
+  .toolbar button[data-action='svg'] {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .toolbar button[data-action='table'],
+  .toolbar button[data-action='legend'] {
+    display: none;
+  }
+}
+
+@container (max-width: 380px) {
+  .types button:not(.active) {
+    display: none;
+  }
+}
+
+@container (max-width: 260px) {
+  .types,
+  .toolbar button[data-action='theme'] {
+    display: none;
+  }
 }
 
 .chart {
   flex: 1 1 auto;
-  min-height: 260px;
+  min-height: 0;
 }
 
 .table-wrap {

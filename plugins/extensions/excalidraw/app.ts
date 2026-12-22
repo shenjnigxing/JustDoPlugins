@@ -5,10 +5,12 @@ import {
   serializeAsJSON,
 } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
-import { App } from '@modelcontextprotocol/ext-apps';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 
+import './app.css';
+
+import { applySharedHeader, createApp } from '../../../shared/app-presentation';
 import {
   EXCALIDRAW_UPDATE_TOOL,
   buildSceneAppState,
@@ -22,6 +24,7 @@ import {
 const STRINGS = {
   zh: {
     save: '保存',
+    sketch: '草图',
     png: 'PNG 导出',
     svg: 'SVG 导出',
     copy: 'JSON',
@@ -39,6 +42,7 @@ const STRINGS = {
   },
   en: {
     save: 'Save',
+    sketch: 'Sketch',
     png: 'Export PNG',
     svg: 'Export SVG',
     copy: 'JSON',
@@ -63,10 +67,7 @@ const locale = (): Locale =>
     ? 'zh'
     : 'en';
 
-const app = new App(
-  { name: 'excalidraw', version: '0.1.0' },
-  { experimental: { 'ui/shared-header': { version: 1 } } },
-);
+const app = createApp({ name: 'excalidraw', version: '0.1.0' });
 
 const root = document.createElement('div');
 root.id = 'excalidraw-app';
@@ -81,42 +82,6 @@ let sceneFiles: Record<string, unknown> = {};
 let loadedSignature = '';
 let sceneVersion = 0;
 let reactRoot: ReturnType<typeof createRoot> | undefined;
-
-/**
- * The optional shared header lets the host own the title row. When it is
- * present the app keeps its controls in the middle band and leaves the
- * reserved space untouched.
- */
-const applySharedHeader = () => {
-  const context = app.getHostContext() as
-    | { 'ui/shared-header'?: { height?: number; left?: number; right?: number } | null }
-    | undefined;
-  const header = context?.['ui/shared-header'];
-  const height = header?.height;
-  const left = header?.left ?? 0;
-  const right = header?.right ?? 0;
-  const valid =
-    Number.isFinite(height) &&
-    height! >= 24 &&
-    height! <= 64 &&
-    Number.isFinite(left) &&
-    left >= 0 &&
-    Number.isFinite(right) &&
-    right >= 0 &&
-    left + right < window.innerWidth;
-  const element = document.documentElement;
-  if (valid) {
-    element.style.setProperty('--host-header-height', `${height}px`);
-    element.style.setProperty('--host-header-left', `${left}px`);
-    element.style.setProperty('--host-header-right', `${right}px`);
-    element.dataset['sharedHeader'] = 'true';
-    return;
-  }
-  element.style.removeProperty('--host-header-height');
-  element.style.removeProperty('--host-header-left');
-  element.style.removeProperty('--host-header-right');
-  delete element.dataset['sharedHeader'];
-};
 
 const fileName = (title: string) =>
   title.replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || 'sketch';
@@ -376,6 +341,9 @@ const buildUi = () => {
     '<div class="canvas" id="canvas" data-app-content></div>',
   ].join('');
 
+  const title = root.querySelector<HTMLElement>('[data-app-title]');
+  if (title) title.textContent = strings.sketch;
+
   const label = (action: string, text: string, accessibleText = text) => {
     const button = root.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`);
     if (!button) return;
@@ -402,8 +370,8 @@ const buildUi = () => {
 
 buildUi();
 status(strings.empty);
-applySharedHeader();
-app.onhostcontextchanged = applySharedHeader;
+applySharedHeader(app);
+app.onhostcontextchanged = () => applySharedHeader(app);
 
 app.ontoolresult = async result => {
   const content = result?.structuredContent as
@@ -420,3 +388,7 @@ app.ontoolresult = async result => {
   status(strings.loaded);
   await publishContext();
 };
+
+// Without this handshake the host never receives the App capabilities and the
+// shared header layout can never be negotiated.
+void app.connect().then(() => applySharedHeader(app)).catch(() => status(strings.failed));

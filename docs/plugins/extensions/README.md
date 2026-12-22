@@ -8,6 +8,7 @@
 | [Perspective](perspective/README.md) | `perspective-app` | `perspective` | 0.1.0 | 筛选、分组和透视数据，支持 15 种视图和多面板联动 |
 | [ECharts](echarts/README.md) | `echarts-app` | `echarts` | 0.1.0 | 交互式图表，支持类型切换、主题切换与 PNG/SVG 导出 |
 | [Excalidraw](excalidraw/README.md) | `excalidraw-app` | `excalidraw` | 0.1.0 | 可编辑离线白板草图，支持保存回写与 PNG/SVG 导出 |
+| [Blender](blender/README.md) | `blender-app` | `blender` | 0.1.0 | 读取并受控修改本机已打开的 Blender 场景，附带场景预览界面 |
 
 ## 能力对比
 
@@ -26,6 +27,8 @@
 | 单行共享标题栏                 | 支持，协商失败恢复独立布局   | 支持，协商失败恢复独立布局    |
 | 持久化文档上限                 | 8 MiB                       | 2 MiB                        |
 
+Blender 扩展的适用范围与上面两款不同：它驱动用户本机已打开的 Blender 会话，提供场景检查、白名单修改、视口预览与保存导出，不提供资产库、模型生成或最终渲染出图。
+
 具体容量、格式兼容性、MCP 工具和未支持能力见各插件详细文档，不能将上游产品的全部能力视为本扩展已经支持。
 两层接口及补齐范围见[能力审查](../../development/app-capabilities.md)。
 
@@ -41,6 +44,7 @@
 | Perspective | `plugins/extensions/perspective/` | `dist/plugins/extensions/perspective/`          |
 | ECharts     | `plugins/extensions/echarts/`     | `dist/plugins/extensions/echarts/`              |
 | Excalidraw  | `plugins/extensions/excalidraw/`  | `dist/plugins/extensions/excalidraw/`           |
+| Blender     | `plugins/extensions/blender/`     | `dist/plugins/extensions/blender/`              |
 
 压缩包与 `SHA256SUMS` 位于 `dist/archives/extensions/`，版本来自插件包信息。
 安装方式见[安装与使用](../../guides/install-and-use.md)，交付流程见[构建与交付](../../development/delivery.md)。全部类型见[插件分类与列表](../README.md)。

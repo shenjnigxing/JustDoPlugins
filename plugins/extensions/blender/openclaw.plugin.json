@@ -1,0 +1,18 @@
+{
+  "id": "blender-app",
+  "name": "Blender",
+  "version": "0.1.0",
+  "description": "Inspect and control the Blender session that is open on this machine.",
+  "enabledByDefault": false,
+  "activation": { "onStartup": true },
+  "contracts": { "gatewayMethodDispatch": ["authenticated-request"] },
+  "categories": ["productivity"],
+  "skills": ["./skills"],
+  "mcpServers": {
+    "blender": { "command": "node", "args": ["./dist/server.cjs"] }
+  },
+  "configSchema": {
+    "type": "object", "additionalProperties": false,
+    "properties": {}
+  }
+}

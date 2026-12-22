@@ -30,9 +30,12 @@
   "devDependencies": {
     "@excalidraw/excalidraw": "0.18.1",
     "@modelcontextprotocol/ext-apps": "2.0.0",
-    "@modelcontextprotocol/sdk": "1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "esbuild": "0.28.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

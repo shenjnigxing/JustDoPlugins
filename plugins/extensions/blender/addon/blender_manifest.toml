@@ -1,0 +1,10 @@
+schema_version = "1.0.0"
+id = "blender_bridge"
+version = "0.1.0"
+name = "OpenClaw Blender Bridge"
+tagline = "Exposes the running Blender scene to the OpenClaw extension"
+maintainer = "OpenClaw Plugins <plugins@example.invalid>"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:Apache-2.0"]
+tags = ["3D View", "Scene"]
