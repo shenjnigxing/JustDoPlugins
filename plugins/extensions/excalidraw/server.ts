@@ -151,7 +151,9 @@ export function createSketchStore(dataDirectory?: string) {
   const durable = dataDirectory
     ? new SqliteRecordStore<SketchSpec>(path.join(dataDirectory, 'sketches.sqlite'), 'excalidraw')
     : undefined;
-  const sketches = new Map<string, SketchSpec>(durable?.values() ?? []);
+  const sketches = new Map<string, SketchSpec>(
+    (durable?.values() ?? []).map(([id, value]) => [id, normalizeSketchInput(value, { allowEmpty: true })]),
+  );
   return {
     create(args: unknown): StoredSketch {
       const sketch = normalizeSketchInput(args);
