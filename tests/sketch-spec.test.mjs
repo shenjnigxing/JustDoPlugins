@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  buildSceneAppState,
   buildSceneElements,
+  buildSceneFiles,
   describeSketch,
   normalizeSketchInput,
   toSketchElements,
@@ -88,6 +90,20 @@ test('converts edited canvas elements back into the declarative format', () => {
   assert.equal(round[1].type, 'arrow');
   assert.equal(round[1].label, '调用');
   assert.deepEqual(normalizeSketchInput({ elements: round }).elements.length, 2);
+});
+
+test('round-trips native free-draw and image scene data without dropping editor elements', () => {
+  const sceneJson = JSON.stringify({
+    type: 'excalidraw',
+    elements: [{ id: 'freehand-1', type: 'freedraw', points: [[0, 0], [4, 6]], isDeleted: false }],
+    appState: { viewBackgroundColor: '#fafafa' },
+    files: { image1: { dataURL: 'data:image/png;base64,AA==', mimeType: 'image/png' } },
+  });
+  const spec = normalizeSketchInput({ ...request, sceneJson }, { allowEmpty: true });
+  assert.equal(buildSceneElements(spec)[0].type, 'freedraw');
+  assert.equal(buildSceneAppState(spec).viewBackgroundColor, '#fafafa');
+  assert.equal((buildSceneFiles(spec).image1 as Record<string, unknown>).mimeType, 'image/png');
+  assert.throws(() => normalizeSketchInput({ ...request, sceneJson: '{bad json' }, { allowEmpty: true }), /valid JSON/);
 });
 
 test('describes the sketch for the model context', () => {
