@@ -319,3 +319,8 @@ select[data-export-format] {
   :root[data-app-kind='perspective'] .library-actions { margin-block: 4px; }
   .analysis-library-search { width: 100%; }
 }
+
+:root[data-shared-header] body > header {
+  padding-top: 0;
+  padding-bottom: 0;
+}
