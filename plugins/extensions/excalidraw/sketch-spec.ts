@@ -22,7 +22,7 @@ export const SKETCH_ELEMENT_KINDS = [
 ] as const;
 
 export const MAX_ELEMENTS = 200;
-export const MAX_SCENE_LENGTH = 60000;
+export const MAX_SCENE_LENGTH = 1_000_000;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_LABEL_LENGTH = 500;
 export const MAX_COORDINATE = 100000;
@@ -127,6 +127,8 @@ export interface SketchSpec {
   title: string;
   background: string;
   elements: SketchElement[];
+  /** Complete native Excalidraw scene, preserving free-draw, images and other editor elements. */
+  sceneJson?: string;
 }
 
 export interface SketchSceneElement {
@@ -345,7 +347,7 @@ export function normalizeSketchInput(
   options: { allowEmpty?: boolean } = {},
 ): SketchSpec {
   if (!isPlainObject(args)) throw new Error('Sketch input must be an object.');
-  assertKnownFields(args, ['title', 'background', 'elements'], 'sketch');
+  assertKnownFields(args, ['title', 'background', 'elements', 'sceneJson'], 'sketch');
   const title = readText(args.title, 'title', MAX_TITLE_LENGTH) ?? 'Sketch';
   const background =
     readColor(args.background, 'background', true) ?? DEFAULT_BACKGROUND_COLOR;
@@ -374,10 +376,24 @@ export function normalizeSketchInput(
     assertKnownFields(entry, LINE_FIELDS, `elements[${index}]`);
     return normalizeLine(entry, index);
   });
+  const sceneJson = args.sceneJson;
+  if (sceneJson !== undefined) {
+    if (typeof sceneJson !== 'string' || sceneJson.length > MAX_SCENE_LENGTH)
+      throw new Error(`sceneJson must be a JSON string of at most ${MAX_SCENE_LENGTH} characters.`);
+    let nativeScene: unknown;
+    try { nativeScene = JSON.parse(sceneJson); }
+    catch { throw new Error('sceneJson must contain valid JSON.'); }
+    if (!isPlainObject(nativeScene) || !Array.isArray(nativeScene.elements) ||
+        nativeScene.elements.length > MAX_ELEMENTS ||
+        !nativeScene.elements.every(isPlainObject) ||
+        (nativeScene.appState !== undefined && !isPlainObject(nativeScene.appState)) ||
+        (nativeScene.files !== undefined && !isPlainObject(nativeScene.files)))
+      throw new Error('sceneJson must contain a valid bounded Excalidraw scene.');
+  }
   const sceneLength = JSON.stringify(elements).length;
   if (sceneLength > MAX_SCENE_LENGTH)
     throw new Error(`Sketch scene must not exceed ${MAX_SCENE_LENGTH} characters.`);
-  return { title, background, elements };
+  return { title, background, elements, ...(typeof sceneJson === 'string' ? { sceneJson } : {}) };
 }
 
 const baseElement = (
@@ -610,6 +626,10 @@ const buildText = (entry: SketchTextElement, index: number): SketchSceneElement[
 
 /** Build the Excalidraw scene elements for a canonical specification. */
 export function buildSceneElements(spec: SketchSpec): SketchSceneElement[] {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { elements?: unknown };
+    if (Array.isArray(scene.elements)) return scene.elements as SketchSceneElement[];
+  }
   const elements: SketchSceneElement[] = [];
   spec.elements.forEach((entry, index) => {
     if (entry.type === 'text') elements.push(...buildText(entry, index));
@@ -640,6 +660,22 @@ const SKETCH_KIND_NAMES: Record<string, Record<string, string>> = {
 };
 
 /** Short, locale aware description used for the model context. */
+export function buildSceneAppState(spec: SketchSpec): Record<string, unknown> {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { appState?: unknown };
+    if (isPlainObject(scene.appState)) return scene.appState;
+  }
+  return { viewBackgroundColor: spec.background };
+}
+
+export function buildSceneFiles(spec: SketchSpec): Record<string, unknown> {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { files?: unknown };
+    if (isPlainObject(scene.files)) return scene.files;
+  }
+  return {};
+}
+
 export function describeSketch(spec: SketchSpec, locale = 'en'): string {
   const names = SKETCH_KIND_NAMES[locale] ?? SKETCH_KIND_NAMES.en;
   const counts = new Map<string, number>();
