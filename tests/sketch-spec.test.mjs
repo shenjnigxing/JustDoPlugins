@@ -102,7 +102,7 @@ test('round-trips native free-draw and image scene data without dropping editor 
   const spec = normalizeSketchInput({ ...request, sceneJson }, { allowEmpty: true });
   assert.equal(buildSceneElements(spec)[0].type, 'freedraw');
   assert.equal(buildSceneAppState(spec).viewBackgroundColor, '#fafafa');
-  assert.equal((buildSceneFiles(spec).image1 as Record<string, unknown>).mimeType, 'image/png');
+  assert.equal(buildSceneFiles(spec).image1.mimeType, 'image/png');
   assert.throws(() => normalizeSketchInput({ ...request, sceneJson: '{bad json' }, { allowEmpty: true }), /valid JSON/);
 });
 
