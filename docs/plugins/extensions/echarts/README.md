@@ -2,6 +2,18 @@
 
 用 ECharts 在 OpenClaw 中呈现趋势、对比、分布和指标拆解。模型按分类与数值系列提交图表规格，结果在消息中以可交互图表呈现，用户可以切换图表类型、切换明暗主题、查看数据表，并导出 PNG 或 SVG。
 
+## 上游项目与官方学习资源
+
+本扩展基于 [Apache ECharts](https://echarts.apache.org/) 构建。ECharts 是开源的数据可视化图表库，适合把结构化数据转换为可交互的趋势、对比、占比和分布图。上游提供丰富的图表类型、数据集映射、坐标系、提示框、图例、缩放与导出等配置能力；本扩展只开放下文列出的受控图表规格和交互，不等同于完整开放 ECharts 任意 option。
+
+- [ECharts 官方网站](https://echarts.apache.org/)
+- [官方示例库](https://echarts.apache.org/examples/zh/index.html)：按折线、柱状、饼图、散点等类别浏览效果，适合先选示例再理解配置。
+- [配置项手册](https://echarts.apache.org/zh/option.html)：了解标题、图例、提示框、坐标轴、系列、数据缩放等配置概念。
+- [官方入门教程](https://echarts.apache.org/handbook/zh/get-started/)
+- [GitHub 源码](https://github.com/apache/echarts)
+
+**在本扩展中怎么用：** 直接向助手描述图表目的、分类字段、数值系列和单位，例如“把各季度收入和成本画成分组柱状图，单位万元”。助手会调用 `create_chart` 生成图表；在内嵌图表中切换支持的图表类型、主题或数据表，确认后可导出 PNG/SVG。若要修改标题或类型，在视图中操作并使用保存修改；当前视图不提供任意 ECharts JavaScript 或远程资源注入。
+
 ## 安装与打开
 
 从宿主的扩展入口导入 ECharts 的完整交付目录或对应 `.tgz`，然后启用 `echarts-app`。仓库生成的导入目录为 `dist/plugins/extensions/echarts/`，压缩包位于 `dist/archives/extensions/`。
