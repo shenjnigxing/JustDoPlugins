@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { createChartStore } from '../plugins/extensions/echarts/server.ts';
+import { createSketchStore } from '../plugins/extensions/excalidraw/server.ts';
+
+function temporaryDirectory(t) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'openclaw-extension-store-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+test('ECharts chart records survive store recreation', t => {
+  const directory = temporaryDirectory(t);
+  const first = createChartStore(directory);
+  const created = first.create({
+    title: 'Revenue',
+    categories: ['Jan', 'Feb'],
+    series: [{ name: 'Sales', data: [10, 12] }],
+  });
+  first.close();
+
+  const reopened = createChartStore(directory);
+  assert.deepEqual(reopened.get(created.chartId), created.chart);
+  reopened.close();
+});
+
+test('Excalidraw sketch records survive store recreation and can be cleared', t => {
+  const directory = temporaryDirectory(t);
+  const first = createSketchStore(directory);
+  const created = first.create({
+    title: 'Architecture',
+    elements: [{ type: 'rectangle', x: 0, y: 0, width: 100, height: 60 }],
+  });
+  first.close();
+
+  const reopened = createSketchStore(directory);
+  assert.deepEqual(reopened.get(created.sketchId), created.sketch);
+  const cleared = reopened.update({ sketchId: created.sketchId, elements: [] });
+  assert.deepEqual(cleared.sketch.elements, []);
+  reopened.close();
+
+  const restored = createSketchStore(directory);
+  assert.deepEqual(restored.get(created.sketchId)?.elements, []);
+  restored.close();
+});
