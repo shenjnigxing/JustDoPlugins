@@ -106,13 +106,17 @@ const status = (message: string) => {
   if (element) element.textContent = message;
 };
 
-const signature = (elements: readonly Record<string, unknown>[]) =>
-  elements
-    .map(
-      element =>
-        `${String(element.id)}:${String(element.version)}:${element.isDeleted ? '1' : '0'}`,
-    )
-    .join('|');
+const signature = (
+  elements: readonly Record<string, unknown>[],
+  appState: Record<string, unknown> = sceneAppState,
+  files: Record<string, unknown> = sceneFiles,
+) => JSON.stringify({
+  elements: elements.map(element =>
+    `${String(element.id)}:${String(element.version)}:${element.isDeleted ? '1' : '0'}`,
+  ),
+  background: appState.viewBackgroundColor,
+  fileIds: Object.keys(files).sort(),
+});
 
 const visibleElements = () => sceneElements.filter(element => element.isDeleted !== true);
 
@@ -267,7 +271,7 @@ const saveSketch = async () => {
     }
     const content = result.structuredContent as { sketch?: SketchSpec } | undefined;
     if (content?.sketch) spec = content.sketch;
-    loadedSignature = signature(sceneElements);
+    loadedSignature = signature(sceneElements, sceneAppState, sceneFiles);
     status(strings.saved);
     await publishContext();
   } catch {
@@ -285,7 +289,7 @@ const renderCanvas = () => {
   sceneElements = initialElements;
   sceneAppState = initialAppState;
   sceneFiles = initialFiles;
-  loadedSignature = signature(initialElements);
+  loadedSignature = signature(initialElements, initialAppState, initialFiles);
   reactRoot ??= createRoot(container);
   reactRoot.render(
     React.createElement(Excalidraw as never, {
@@ -298,12 +302,12 @@ const renderCanvas = () => {
       onChange: (
         elements: readonly Record<string, unknown>[],
         appState: Record<string, unknown>,
-        files: Record<string, unknown>,
+        files: Record<string, unknown> = {},
       ) => {
         sceneElements = elements;
         sceneAppState = appState;
         sceneFiles = files;
-        const next = signature(elements);
+        const next = signature(elements, appState, files);
         if (loadedSignature === '') {
           // The first change after loading is the baseline of the current scene.
           loadedSignature = next;
