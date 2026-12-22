@@ -179,7 +179,7 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
           required: ['chartId'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
         _meta: { ui: { resourceUri: ECHARTS_UI_RESOURCE, visibility: ['app'] } },
       },
     ],
