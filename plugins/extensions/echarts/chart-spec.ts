@@ -305,7 +305,11 @@ export function describeChart(spec: ChartSpec, locale = 'en'): string {
   };
   const kind = (names[locale] ?? names.en)[spec.chartType] ?? spec.chartType;
   const series = spec.series.map(entry => entry.name).join(', ');
+  const count = spec.chartType === 'scatter'
+    ? spec.series.reduce((total, entry) => total + entry.data.length, 0)
+    : spec.categories.length;
+  const unit = spec.chartType === 'scatter' ? 'points' : 'categories';
   return locale === 'zh'
-    ? `图表「${spec.title}」：${kind}，${spec.categories.length} 个分类，${spec.series.length} 个系列（${series}）。`
-    : `Chart "${spec.title}": ${kind}, ${spec.categories.length} categories, ${spec.series.length} series (${series}).`;
+    ? `图表「${spec.title}」：${kind}，${count} ${spec.chartType === 'scatter' ? '个散点' : '个分类'}，${spec.series.length} 个系列（${series}）。`
+    : `Chart "${spec.title}": ${kind}, ${count} ${unit}, ${spec.series.length} series (${series}).`;
 }
