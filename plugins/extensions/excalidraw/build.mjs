@@ -67,11 +67,16 @@ export function browserPlugins() {
           { filter: /[\\/]@excalidraw[\\/]excalidraw[\\/]dist[\\/]prod[\\/].*\.js$/ },
           async args => {
             const contents = await fs.promises.readFile(args.path, 'utf8');
-            if (!contents.includes('https://esm.sh/')) return undefined;
-            return {
-              contents: contents.split('https://esm.sh/').join(OFFLINE_FONT_FALLBACK),
-              loader: 'js',
-            };
+            let rewritten = contents.split('https://esm.sh/').join(OFFLINE_FONT_FALLBACK);
+            // Social share templates embed third-party scripts and stylesheets.
+            // The offline board never loads them, so they point at a blocked
+            // address instead of a public origin.
+            rewritten = rewritten.replace(
+              /(src|href)=(\\?"?)https:\/\//g,
+              (_, attribute, quote) => `${attribute}=${quote}${OFFLINE_FONT_FALLBACK}`,
+            );
+            if (rewritten === contents) return undefined;
+            return { contents: rewritten, loader: 'js' };
           },
         );
       },
