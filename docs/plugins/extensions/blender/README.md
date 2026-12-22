@@ -36,7 +36,7 @@
 | `apply_scene_operations` | 执行白名单场景操作，返回逐条结果与最新场景摘要                 | 是   |
 | `save_blend_file`        | 保存当前文件，或另存副本到绝对路径                             | 是   |
 | `export_gltf`            | 导出 GLB 到绝对路径                                            | 是   |
-| `run_blender_python`     | 在 Blender 中执行 Python，守卫拦截进程控制、文件读写、动态求值与网络模块 | 是   |
+| `run_blender_python`     | 用户在 Blender 偏好设置中主动启用后执行 Python | 是   |
 | `open_blender_editor`    | 手动打开场景界面                                              | 否   |
 
 预览通过 `blender://preview/<id>` 资源返回，工具结果只携带引用与尺寸，模型上下文不包含位图。
@@ -54,8 +54,8 @@
 - 只支持运行中的 Blender 会话。扩展不启动 Blender，也不支持无界面批处理。
 - 不提供资产库搜索、模型生成、云端渲染或在线服务。
 - 不打开 `.blend` 文件。文件由用户在 Blender 中打开，扩展读取当前会话。
-- 不做最终渲染出图。`capture_viewport` 使用视口绘制，`export_gltf` 只导出几何与材质。
-- `run_blender_python` 以当前用户权限在 Blender 中执行。守卫只拦截危险的内建函数与模块导入，不是沙箱；需要该能力时按接入方的策略评估，或用 `BLENDER_DISABLE_PYTHON=1` 关闭该工具。
+- 不做最终渲染出图。`capture_viewport` 使用视口绘制；相机来源会临时切换到活动相机视角并在结束后恢复原视角，输出尺寸由请求参数控制；`export_gltf` 只导出几何与材质。
+- `run_blender_python` 默认不可执行：必须由用户在 Blender「编辑 > 偏好设置 > OpenClaw Blender Bridge」中勾选「Allow arbitrary Python execution」。勾选后脚本以 Blender 进程的当前用户权限执行，可能读写本机文件、启动进程或访问网络；守卫不是沙箱。只在用户明确授权且确有必要时使用，普通场景修改优先使用白名单操作。取消勾选即可关闭执行权限。
 - 写入操作不自动重放。结果不确定时先读取当前状态。
 - 桥接使用回环套接字，Blender 处于模态对话框或渲染中时请求会超时。
 
