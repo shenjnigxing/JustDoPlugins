@@ -42,7 +42,7 @@ export class SqliteRecordStore<T> {
 
   values(): Array<[string, T]> {
     this.assertOpen();
-    return [...this.records.entries()].map(([id, value]) => [id, structuredClone(value)]);
+    return [...this.records.entries()].map(([id, value]): [string, T] => [id, structuredClone(value)]);
   }
 
   set(id: string, value: T): void {
