@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 
-import { prepareAppDataDirectory } from '../../../shared/data-directory';
-import { SqliteRecordStore } from '../../../shared/record-store';
+import { prepareAppDataDirectory } from '../../../shared/data-directory.ts';
+import { SqliteRecordStore } from '../../../shared/record-store.ts';
 import {
   CallToolRequestSchema,
   ListResourcesRequestSchema,
@@ -34,7 +34,7 @@ import {
   describeSketch,
   normalizeSketchInput,
   type SketchSpec,
-} from './sketch-spec';
+} from './sketch-spec.ts';
 
 const MIME = 'text/html;profile=mcp-app';
 const MAX_SKETCHES = 64;
