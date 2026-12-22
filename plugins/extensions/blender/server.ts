@@ -243,7 +243,11 @@ const tools = [
     ui: true,
     run: async (input: Record<string, unknown>) => {
       const session = await service.connect();
-      const preview = await session.preview(input.source as 'viewport' | 'camera');
+      const preview = await session.preview(
+        input.source as 'viewport' | 'camera',
+        Number(input.width),
+        Number(input.height),
+      );
       if (preview.bytes > MAX_PREVIEW_BYTES)
         throw new Error('The preview is larger than the allowed preview size.');
       const stored = service.storePreview({
@@ -332,7 +336,7 @@ const tools = [
     name: 'run_blender_python',
     title: 'Blender',
     description:
-      'Run Python inside the running Blender session. Blender executes this with full access to the scene, so prefer the whitelisted scene operations for ordinary changes. The bridge guard blocks process control, file deletion and network modules, but it is not a sandbox.',
+      'Run Python inside the running Blender session only after the user explicitly enables Allow arbitrary Python execution in the Blender add-on preferences. Scripts run with the Blender process user permissions; the bridge guard is not a sandbox. Prefer whitelisted scene operations.',
     schema: z.object({
       code: z.string().min(1).max(200000),
     }).strict(),
@@ -380,7 +384,7 @@ export async function main() {
         'The Blender extension drives the Blender session that the user has open.',
         'Inspect the scene with describe_scene, list_objects, describe_object, list_materials and describe_node_tree before changing anything.',
         'Apply ordinary changes with apply_scene_operations; every operation is checked by the plugin.',
-        'Use run_blender_python only when no whitelisted operation covers the task, and say what the script does before running it.',
+        'Use run_blender_python only when the user has explicitly enabled it and no whitelisted operation covers the task. Explain the exact script effects and obtain user confirmation before execution.',
         'Capture the viewport with capture_viewport to check a result, then save with save_blend_file when the user asked for it.',
         'Blender may be busy or blocked by a modal dialog. Read the current state again after an uncertain change instead of repeating it.',
       ].join(' '),

@@ -107,6 +107,36 @@ test('round-trips native free-draw and image scene data without dropping editor 
   assert.throws(() => normalizeSketchInput({ ...request, sceneJson: '{bad json' }, { allowEmpty: true }), /valid JSON/);
 });
 
+test('rejects malformed native scene identifiers and unsafe image references', () => {
+  const scene = elements => JSON.stringify({ type: 'excalidraw', elements, appState: {}, files: {} });
+  const element = { id: 'shape-1', type: 'rectangle', x: 0, y: 0, width: 20, height: 10 };
+  assert.throws(
+    () => normalizeSketchInput({ ...request, sceneJson: scene([element, { ...element }]) }, { allowEmpty: true }),
+    /duplicate element id/,
+  );
+  assert.throws(
+    () => normalizeSketchInput({
+      ...request,
+      sceneJson: JSON.stringify({
+        type: 'excalidraw',
+        elements: [{ ...element, id: 'shape-2' }],
+        files: { image1: { dataURL: 'https://example.com/image.png' } },
+      }),
+    }, { allowEmpty: true }),
+    /base64 image data URL/,
+  );
+  assert.throws(
+    () => normalizeSketchInput({
+      ...request,
+      sceneJson: JSON.stringify({
+        type: 'other-editor',
+        elements: [element],
+      }),
+    }, { allowEmpty: true }),
+    /valid bounded Excalidraw scene/,
+  );
+});
+
 test('describes the sketch for the model context', () => {
   const spec = normalizeSketchInput(request);
   assert.match(describeSketch(spec, 'zh'), /订单服务/);

@@ -190,7 +190,19 @@ def _apply_operations(operations):
 def _capture_viewport(source, width, height):
     import base64
 
+    if source not in ("viewport", "camera"):
+        raise ValueError("The preview source must be viewport or camera.")
+    try:
+        width = int(width)
+        height = int(height)
+    except (TypeError, ValueError):
+        raise ValueError("Preview width and height must be integers.")
+    if not 64 <= width <= 1600 or not 64 <= height <= 1600:
+        raise ValueError("Preview width and height must be between 64 and 1600 pixels.")
+
     scene = bpy.context.scene
+    if source == "camera" and scene.camera is None:
+        raise RuntimeError("The active scene has no camera to capture.")
     window = None
     windows = getattr(bpy.context.window_manager, "windows", None)
     if windows:
@@ -216,18 +228,27 @@ def _capture_viewport(source, width, height):
         render.filepath,
         render.image_settings.file_format,
     )
-    path = os.path.join(tempfile.gettempdir(), "blender-bridge-preview.png")
+    region_3d = getattr(getattr(area, "spaces", None), "active", None)
+    region_3d = getattr(region_3d, "region_3d", None)
+    previous_perspective = getattr(region_3d, "view_perspective", None)
+    descriptor, path = tempfile.mkstemp(prefix="blender-bridge-preview-", suffix=".png")
+    os.close(descriptor)
+    payload = b""
     try:
         render.resolution_x = int(width)
         render.resolution_y = int(height)
         render.resolution_percentage = 100
         render.image_settings.file_format = "PNG"
         render.filepath = path
+        if source == "camera" and region_3d is not None:
+            region_3d.view_perspective = "CAMERA"
         with bpy.context.temp_override(window=window, area=area, region=region, scene=scene):
             bpy.ops.render.opengl(write_still=True)
         with open(path, "rb") as handle:
             payload = handle.read()
     finally:
+        if region_3d is not None and previous_perspective is not None:
+            region_3d.view_perspective = previous_perspective
         (
             render.resolution_x,
             render.resolution_y,
@@ -235,6 +256,10 @@ def _capture_viewport(source, width, height):
             render.filepath,
             render.image_settings.file_format,
         ) = previous
+        try:
+            os.remove(path)
+        except OSError:
+            pass
     if not payload:
         raise RuntimeError("The viewport capture produced no image.")
     return {
@@ -320,6 +345,14 @@ def _dispatch(command, params):
     if command == "export_gltf":
         return _export_gltf(params.get("path", ""))
     if command == "run_python":
+        addon = bpy.context.preferences.addons.get(__package__)
+        preferences = getattr(addon, "preferences", None) if addon else None
+        if preferences is None or not getattr(preferences, "allow_python_execution", False):
+            raise PermissionError(
+                "Arbitrary Python execution is disabled. Enable 'Allow arbitrary Python execution' "
+                "in the Blender add-on preferences only if you understand that scripts run with "
+                "your user permissions and are not sandboxed."
+            )
         try:
             return _run_python(params.get("code", ""))
         except GuardError as error:

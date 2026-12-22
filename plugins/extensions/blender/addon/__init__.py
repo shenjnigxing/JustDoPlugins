@@ -38,11 +38,21 @@ class BlenderBridgePreferences(bpy.types.AddonPreferences):
         description="Start the bridge as soon as the add-on is enabled",
         default=True,
     )
+    allow_python_execution: BoolProperty(
+        name="Allow arbitrary Python execution",
+        description="Allow the OpenClaw extension to run Python in this Blender process. This is not sandboxed and runs with your user permissions.",
+        default=False,
+    )
 
     def draw(self, context):
         layout = self.layout
         layout.prop(self, "port")
         layout.prop(self, "auto_start")
+        layout.prop(self, "allow_python_execution")
+        if self.allow_python_execution:
+            layout.label(text="Warning: Python runs with your user permissions", icon="ERROR")
+        else:
+            layout.label(text="Arbitrary Python execution is disabled by default")
         status = bridge.status()
         if status.get("running"):
             layout.label(text="Bridge running on port %s" % status.get("port"))

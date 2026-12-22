@@ -196,8 +196,16 @@ export class BlenderSession {
     return nodeTreeSummarySchema.parse(result);
   }
 
-  async preview(source: 'viewport' | 'camera'): Promise<ViewportPreview> {
-    const result = await this.call('capture_viewport', { source }, { readOnly: true });
+  async preview(
+    source: 'viewport' | 'camera',
+    width = 960,
+    height = 600,
+  ): Promise<ViewportPreview> {
+    const result = await this.call(
+      'capture_viewport',
+      { source, width, height },
+      { readOnly: true },
+    );
     return viewportPreviewSchema.parse(result);
   }
 
