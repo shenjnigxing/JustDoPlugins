@@ -69,7 +69,7 @@ test('rejects incomplete, inconsistent and oversized requests', () => {
 });
 
 test('builds a cartesian option with the requested series and legend', () => {
-  const option = buildChartOption(normalizeChartInput(request)) as Record<string, any>;
+  const option = buildChartOption(normalizeChartInput(request));
   assert.deepEqual(option.xAxis.data, ['1月', '2月', '3月']);
   assert.equal(option.yAxis.type, 'value');
   assert.equal(option.series.length, 2);
@@ -84,7 +84,7 @@ test('hides the legend for a single series and swaps axes on request', () => {
     series: [request.series[0]],
     horizontal: true,
   });
-  const option = buildChartOption(spec) as Record<string, any>;
+  const option = buildChartOption(spec);
   assert.equal(option.legend.show, false);
   assert.equal(option.xAxis.type, 'value');
   assert.equal(option.yAxis.type, 'category');
@@ -99,7 +99,7 @@ test('normalizes scatter data as numeric XY pairs with value axes', () => {
   assert.deepEqual(spec.categories, []);
   assert.deepEqual(spec.series[0].data, [[1, 2], [3.5, 4.25]]);
   assert.match(describeChart(spec, 'zh'), /2 个散点/);
-  const option = buildChartOption(spec) as Record<string, any>;
+  const option = buildChartOption(spec);
   assert.equal(option.xAxis.type, 'value');
   assert.equal(option.yAxis.type, 'value');
   assert.equal(option.series[0].type, 'scatter');
@@ -118,7 +118,7 @@ test('builds a pie option from the single series', () => {
     chartType: 'pie',
     series: [request.series[0]],
   });
-  const option = buildChartOption(spec) as Record<string, any>;
+  const option = buildChartOption(spec);
   assert.equal(option.series[0].type, 'pie');
   assert.deepEqual(option.series[0].data, [
     { name: '1月', value: 120 },
@@ -131,7 +131,7 @@ test('builds a pie option from the single series', () => {
 test('renders the dark theme and stacked series', () => {
   const option = buildChartOption(normalizeChartInput({ ...request, stacked: true }), {
     theme: 'dark',
-  }) as Record<string, any>;
+  });
   assert.equal(option.backgroundColor, '#1F2329');
   assert.equal(option.series[0].stack, 'total');
 });
