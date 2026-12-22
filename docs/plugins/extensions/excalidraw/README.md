@@ -36,7 +36,7 @@ OpenClaw 管理 MCP 服务 `excalidraw`。白板由模型在消息中创建，�
 | `create_sketch`  | 模型     | 根据形状、文本与连线创建草图，返回内嵌白板        |
 | `update_sketch` | 仅视图   | 把白板上的编辑结果写回已存草图                    |
 
-当前草图可通过 `excalidraw://sketch/<sketchId>` 资源读取。
+当前草图可通过 `excalidraw://sketch/<sketchId>` 资源读取。草图规格写入宿主为插件提供的持久数据目录（`PLUGIN_DATA`）；独立运行时需显式配置绝对路径 `MCP_APP_DATA_DIR`。服务重启后会从 SQLite 恢复记录。清空画布后也可以保存空场景。
 
 ## 运行资源
 
