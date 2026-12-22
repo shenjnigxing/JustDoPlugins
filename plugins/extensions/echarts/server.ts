@@ -188,7 +188,7 @@ export function createChartServer(
           required: ['series'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         _meta: { ui: { resourceUri: ECHARTS_UI_RESOURCE } },
       },
       {
