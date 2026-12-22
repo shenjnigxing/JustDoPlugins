@@ -90,6 +90,27 @@ test('hides the legend for a single series and swaps axes on request', () => {
   assert.equal(option.yAxis.type, 'category');
 });
 
+test('normalizes scatter data as numeric XY pairs with value axes', () => {
+  const spec = normalizeChartInput({
+    title: 'Correlation',
+    chartType: 'scatter',
+    series: [{ name: 'Samples', data: [[1, 2], [3.5, 4.25]] }],
+  });
+  assert.deepEqual(spec.categories, []);
+  assert.deepEqual(spec.series[0].data, [[1, 2], [3.5, 4.25]]);
+  const option = buildChartOption(spec) as Record<string, any>;
+  assert.equal(option.xAxis.type, 'value');
+  assert.equal(option.yAxis.type, 'value');
+  assert.equal(option.series[0].type, 'scatter');
+  assert.deepEqual(option.series[0].data, [[1, 2], [3.5, 4.25]]);
+  assert.throws(() => normalizeChartInput({
+    chartType: 'scatter', series: [{ name: 'Bad', data: [[1, Number.NaN]] }],
+  }), /finite numbers/);
+  assert.throws(() => normalizeChartInput({
+    chartType: 'scatter', categories: ['A'], series: [{ name: 'Bad', data: [[1, 2]] }],
+  }), /do not accept categories/);
+});
+
 test('builds a pie option from the single series', () => {
   const spec = normalizeChartInput({
     ...request,
