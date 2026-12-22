@@ -190,6 +190,16 @@ def _apply_operations(operations):
 def _capture_viewport(source, width, height):
     import base64
 
+    if source not in ("viewport", "camera"):
+        raise ValueError("The preview source must be viewport or camera.")
+    try:
+        width = int(width)
+        height = int(height)
+    except (TypeError, ValueError):
+        raise ValueError("Preview width and height must be integers.")
+    if not 64 <= width <= 1600 or not 64 <= height <= 1600:
+        raise ValueError("Preview width and height must be between 64 and 1600 pixels.")
+
     scene = bpy.context.scene
     if source == "camera" and scene.camera is None:
         raise RuntimeError("The active scene has no camera to capture.")
