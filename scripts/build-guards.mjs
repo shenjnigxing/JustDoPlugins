@@ -10,7 +10,7 @@ const EXTERNAL_CSS_ASSET = new RegExp(
 
 /** A plugin namespace makes an esbuild input virtual instead of a real file. */
 export const isVirtualModule = file => {
-  const normalized = file.replaceAll(/\\\\/g, '/');
+  const normalized = file.replaceAll(/\\/g, '/');
   const head = normalized.split('/')[0];
   return head.includes(':') && !/^[A-Za-z]:$/.test(head);
 };
