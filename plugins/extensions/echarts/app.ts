@@ -15,6 +15,7 @@ import { applySharedHeader, createApp } from '../../../shared/app-presentation';
 import {
   ECHARTS_UPDATE_TOOL,
   buildChartOption,
+  convertChartType,
   describeChart,
   type ChartSpec,
   type ChartType,
@@ -325,11 +326,16 @@ const buildUi = () => {
     const target = event.target as HTMLElement | null;
     const typeButton = target?.closest<HTMLButtonElement>('button[data-type]');
     if (typeButton && spec) {
-      spec = { ...spec, chartType: typeButton.dataset.type as ChartType };
-      markActiveType();
-      renderChart();
-      void publishContext();
-      status(strings.unsaved);
+      try {
+        spec = convertChartType(spec, typeButton.dataset.type as ChartType);
+        markActiveType();
+        renderChart();
+        renderTable();
+        void publishContext();
+        status(strings.unsaved);
+      } catch (error) {
+        status(error instanceof Error ? error.message : strings.failed);
+      }
       return;
     }
     const actionButton = target?.closest<HTMLButtonElement>('button[data-action]');
