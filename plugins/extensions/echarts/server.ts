@@ -3,6 +3,9 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+import { prepareAppDataDirectory } from '../../../shared/data-directory';
+import { SqliteRecordStore } from '../../../shared/record-store';
 import {
   CallToolRequestSchema,
   ListResourcesRequestSchema,
@@ -48,14 +51,22 @@ export interface StoredChart {
 }
 
 /** Chart state lives in the MCP process; the native runtime owns the transcript. */
-export function createChartStore() {
-  const charts = new Map<string, ChartSpec>();
+export function createChartStore(dataDirectory?: string) {
+  const durable = dataDirectory
+    ? new SqliteRecordStore<ChartSpec>(path.join(dataDirectory, 'charts.sqlite'), 'echarts')
+    : undefined;
+  const charts = new Map<string, ChartSpec>(durable?.values() ?? []);
   return {
     create(args: unknown): StoredChart {
       const chart = normalizeChartInput(args);
       const chartId = `chart-${randomUUID()}`;
-      if (charts.size >= MAX_CHARTS) charts.delete(charts.keys().next().value as string);
+      if (charts.size >= MAX_CHARTS) {
+        const oldest = charts.keys().next().value as string;
+        charts.delete(oldest);
+        durable?.delete(oldest);
+      }
       charts.set(chartId, chart);
+      durable?.set(chartId, chart);
       return { chartId, chart };
     },
     update(args: unknown): StoredChart {
@@ -75,16 +86,23 @@ export function createChartStore() {
         smooth: current.smooth,
       });
       charts.set(chartId, next);
+      durable?.set(chartId, next);
       return { chartId, chart: next };
     },
     get(chartId: string): ChartSpec | undefined {
       return charts.get(chartId);
     },
+    close() {
+      durable?.close();
+    },
   };
 }
 
-export function createChartServer(openResource: () => Promise<{ read: () => Promise<unknown> }>) {
-  const store = createChartStore();
+export function createChartServer(
+  openResource: () => Promise<{ read: () => Promise<unknown> }>,
+  dataDirectory?: string,
+) {
+  const store = createChartStore(dataDirectory);
   let resource: Promise<{ read: () => Promise<unknown> }> | undefined;
   let closed = false;
 
@@ -98,7 +116,9 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
   );
 
   server.onclose = () => {
+    if (closed) return;
     closed = true;
+    store.close();
   };
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -250,7 +270,8 @@ export async function createAppResource(directory: string) {
 }
 
 export async function main() {
-  const server = createChartServer(() => createAppResource(__dirname));
+  const dataDirectory = await prepareAppDataDirectory('echarts');
+  const server = createChartServer(() => createAppResource(__dirname), dataDirectory);
   const close = () => void server.close();
   process.once('SIGTERM', close);
   process.once('SIGINT', close);
