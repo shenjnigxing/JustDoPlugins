@@ -198,7 +198,7 @@ export function convertChartType(spec: ChartSpec, chartType: ChartType): ChartSp
   if (chartType === 'scatter') {
     series = spec.series.map(entry => ({
       name: entry.name,
-      data: entry.data.map((value, index) => [index, value] as [number, number]),
+      data: (entry.data as number[]).map((value, index) => [index, value] as [number, number]),
     }));
     categories = [];
   } else if (spec.chartType === 'scatter') {
