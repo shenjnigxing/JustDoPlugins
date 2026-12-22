@@ -22,7 +22,8 @@ export const SKETCH_ELEMENT_KINDS = [
 ] as const;
 
 export const MAX_ELEMENTS = 200;
-export const MAX_SCENE_LENGTH = 60000;
+export const MAX_NATIVE_ELEMENTS = 1000;
+export const MAX_SCENE_LENGTH = 1_000_000;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_LABEL_LENGTH = 500;
 export const MAX_COORDINATE = 100000;
@@ -127,6 +128,8 @@ export interface SketchSpec {
   title: string;
   background: string;
   elements: SketchElement[];
+  /** Complete native Excalidraw scene, preserving free-draw, images and other editor elements. */
+  sceneJson?: string;
 }
 
 export interface SketchSceneElement {
@@ -340,14 +343,17 @@ function normalizeLine(
 }
 
 /** Validate a caller supplied sketch request and return the canonical specification. */
-export function normalizeSketchInput(args: unknown): SketchSpec {
+export function normalizeSketchInput(
+  args: unknown,
+  options: { allowEmpty?: boolean } = {},
+): SketchSpec {
   if (!isPlainObject(args)) throw new Error('Sketch input must be an object.');
-  assertKnownFields(args, ['title', 'background', 'elements'], 'sketch');
+  assertKnownFields(args, ['title', 'background', 'elements', 'sceneJson'], 'sketch');
   const title = readText(args.title, 'title', MAX_TITLE_LENGTH) ?? 'Sketch';
   const background =
     readColor(args.background, 'background', true) ?? DEFAULT_BACKGROUND_COLOR;
   if (!Array.isArray(args.elements)) throw new Error('elements must be an array.');
-  if (args.elements.length === 0)
+  if (args.elements.length === 0 && options.allowEmpty !== true)
     throw new Error('elements must contain at least one shape.');
   if (args.elements.length > MAX_ELEMENTS)
     throw new Error(`elements must contain at most ${MAX_ELEMENTS} entries.`);
@@ -371,10 +377,24 @@ export function normalizeSketchInput(args: unknown): SketchSpec {
     assertKnownFields(entry, LINE_FIELDS, `elements[${index}]`);
     return normalizeLine(entry, index);
   });
+  const sceneJson = args.sceneJson;
+  if (sceneJson !== undefined) {
+    if (typeof sceneJson !== 'string' || sceneJson.length > MAX_SCENE_LENGTH)
+      throw new Error(`sceneJson must be a JSON string of at most ${MAX_SCENE_LENGTH} characters.`);
+    let nativeScene: unknown;
+    try { nativeScene = JSON.parse(sceneJson); }
+    catch { throw new Error('sceneJson must contain valid JSON.'); }
+    if (!isPlainObject(nativeScene) || !Array.isArray(nativeScene.elements) ||
+        nativeScene.elements.length > MAX_NATIVE_ELEMENTS ||
+        !nativeScene.elements.every(isPlainObject) ||
+        (nativeScene.appState !== undefined && !isPlainObject(nativeScene.appState)) ||
+        (nativeScene.files !== undefined && !isPlainObject(nativeScene.files)))
+      throw new Error('sceneJson must contain a valid bounded Excalidraw scene.');
+  }
   const sceneLength = JSON.stringify(elements).length;
   if (sceneLength > MAX_SCENE_LENGTH)
     throw new Error(`Sketch scene must not exceed ${MAX_SCENE_LENGTH} characters.`);
-  return { title, background, elements };
+  return { title, background, elements, ...(typeof sceneJson === 'string' ? { sceneJson } : {}) };
 }
 
 const baseElement = (
@@ -607,6 +627,10 @@ const buildText = (entry: SketchTextElement, index: number): SketchSceneElement[
 
 /** Build the Excalidraw scene elements for a canonical specification. */
 export function buildSceneElements(spec: SketchSpec): SketchSceneElement[] {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { elements?: unknown };
+    if (Array.isArray(scene.elements)) return scene.elements as SketchSceneElement[];
+  }
   const elements: SketchSceneElement[] = [];
   spec.elements.forEach((entry, index) => {
     if (entry.type === 'text') elements.push(...buildText(entry, index));
@@ -625,6 +649,9 @@ const SKETCH_KIND_NAMES: Record<string, Record<string, string>> = {
     text: '文本',
     arrow: '箭头',
     line: '连线',
+    freedraw: '自由绘制',
+    image: '图片',
+    frame: '画框',
   },
   en: {
     rectangle: 'rectangle',
@@ -633,21 +660,45 @@ const SKETCH_KIND_NAMES: Record<string, Record<string, string>> = {
     text: 'text',
     arrow: 'arrow',
     line: 'line',
+    freedraw: 'free-draw',
+    image: 'image',
+    frame: 'frame',
   },
 };
 
 /** Short, locale aware description used for the model context. */
+export function buildSceneAppState(spec: SketchSpec): Record<string, unknown> {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { appState?: unknown };
+    if (isPlainObject(scene.appState)) return scene.appState;
+  }
+  return { viewBackgroundColor: spec.background };
+}
+
+export function buildSceneFiles(spec: SketchSpec): Record<string, unknown> {
+  if (spec.sceneJson) {
+    const scene = JSON.parse(spec.sceneJson) as { files?: unknown };
+    if (isPlainObject(scene.files)) return scene.files;
+  }
+  return {};
+}
+
 export function describeSketch(spec: SketchSpec, locale = 'en'): string {
   const names = SKETCH_KIND_NAMES[locale] ?? SKETCH_KIND_NAMES.en;
+  const native = spec.sceneJson
+    ? (JSON.parse(spec.sceneJson) as { elements?: Array<{ type?: unknown; isDeleted?: unknown }> }).elements
+        ?.filter(element => element.isDeleted !== true)
+        .map(element => String(element.type ?? 'element'))
+    : undefined;
+  const kinds = native ?? spec.elements.map(entry => entry.type);
   const counts = new Map<string, number>();
-  for (const entry of spec.elements)
-    counts.set(entry.type, (counts.get(entry.type) ?? 0) + 1);
+  for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   const summary = [...counts.entries()]
     .map(([kind, count]) => `${count} ${names[kind] ?? kind}`)
     .join('、');
   return locale === 'zh'
-    ? `草图「${spec.title}」：共 ${spec.elements.length} 个元素（${summary}）。`
-    : `Sketch "${spec.title}": ${spec.elements.length} elements (${summary}).`;
+    ? `草图「${spec.title}」：共 ${kinds.length} 个元素（${summary}）。`
+    : `Sketch "${spec.title}": ${kinds.length} elements (${summary}).`;
 }
 
 const clampCoordinate = (value: number) =>

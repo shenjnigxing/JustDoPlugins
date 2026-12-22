@@ -24,7 +24,7 @@ export const MAX_UNIT_LENGTH = 24;
 
 export interface ChartSeries {
   name: string;
-  data: number[];
+  data: number[] | [number, number][];
 }
 
 export interface ChartSpec {
@@ -117,14 +117,48 @@ function readSeries(value: unknown, categoryCount: number): ChartSeries[] {
   });
 }
 
+function readScatterSeries(value: unknown): ChartSeries[] {
+  if (!Array.isArray(value) || value.length === 0)
+    throw new Error('series must be a non-empty array.');
+  if (value.length > MAX_SERIES)
+    throw new Error(`series must contain at most ${MAX_SERIES} entries.`);
+  let points = 0;
+  return value.map((entry, index) => {
+    if (!isPlainObject(entry)) throw new Error(`series[${index}] must be an object.`);
+    const name = readText(entry.name, `series[${index}].name`, MAX_LABEL_LENGTH);
+    if (!name) throw new Error(`series[${index}].name is required.`);
+    if (!Array.isArray(entry.data))
+      throw new Error(`series[${index}].data must be an array of [x, y] pairs.`);
+    points += entry.data.length;
+    if (points > MAX_POINTS)
+      throw new Error(`chart data must not exceed ${MAX_POINTS} points.`);
+    const data = entry.data.map((point, pointIndex): [number, number] => {
+      if (!Array.isArray(point) || point.length !== 2 ||
+          point.some(value => typeof value !== 'number' || !Number.isFinite(value)))
+        throw new Error(`series[${index}].data[${pointIndex}] must be a pair of finite numbers [x, y].`);
+      return [point[0] as number, point[1] as number];
+    });
+    return { name, data };
+  });
+}
+
 /** Validate a caller supplied chart request and return the canonical specification. */
 export function normalizeChartInput(args: unknown): ChartSpec {
   if (!isPlainObject(args)) throw new Error('Chart input must be an object.');
   const chartType = args.chartType === undefined ? 'bar' : args.chartType;
   if (typeof chartType !== 'string' || !CHART_TYPES.includes(chartType as ChartType))
     throw new Error(`chartType must be one of: ${CHART_TYPES.join(', ')}.`);
-  const categories = readCategories(args.categories);
-  const series = readSeries(args.series, categories.length);
+  const isScatter = chartType === 'scatter';
+  const categories = isScatter && args.categories === undefined
+    ? []
+    : isScatter && Array.isArray(args.categories) && args.categories.length === 0
+      ? []
+      : readCategories(args.categories);
+  if (isScatter && categories.length)
+    throw new Error('Scatter charts use [x, y] data pairs and do not accept categories.');
+  const series = isScatter
+    ? readScatterSeries(args.series)
+    : readSeries(args.series, categories.length);
   if (chartType === 'pie' && series.length > 1)
     throw new Error('A pie chart renders exactly one series; send one series or use a bar chart.');
   return {
@@ -223,15 +257,15 @@ export function buildChartOption(
     bottom: spec.categories.length > 12 ? 64 : 36,
     containLabel: true,
   };
-  option.xAxis = spec.horizontal ? valueAxis : categoryAxis;
-  option.yAxis = spec.horizontal ? categoryAxis : valueAxis;
+  option.xAxis = isScatter ? { ...valueAxis, name: 'X' } : spec.horizontal ? valueAxis : categoryAxis;
+  option.yAxis = isScatter ? valueAxis : spec.horizontal ? categoryAxis : valueAxis;
   option.series = spec.series.map(entry => {
     const series: Record<string, unknown> = {
       name: entry.name,
       type: seriesType,
       data: entry.data,
     };
-    if (spec.stacked) series.stack = 'total';
+    if (spec.stacked && !isScatter) series.stack = 'total';
     if (seriesType === 'bar') {
       series.barMaxWidth = 36;
       series.itemStyle = { borderRadius: [4, 4, 0, 0] };
@@ -271,7 +305,11 @@ export function describeChart(spec: ChartSpec, locale = 'en'): string {
   };
   const kind = (names[locale] ?? names.en)[spec.chartType] ?? spec.chartType;
   const series = spec.series.map(entry => entry.name).join(', ');
+  const count = spec.chartType === 'scatter'
+    ? spec.series.reduce((total, entry) => total + entry.data.length, 0)
+    : spec.categories.length;
+  const unit = spec.chartType === 'scatter' ? 'points' : 'categories';
   return locale === 'zh'
-    ? `图表「${spec.title}」：${kind}，${spec.categories.length} 个分类，${spec.series.length} 个系列（${series}）。`
-    : `Chart "${spec.title}": ${kind}, ${spec.categories.length} categories, ${spec.series.length} series (${series}).`;
+    ? `图表「${spec.title}」：${kind}，${count} ${spec.chartType === 'scatter' ? '个散点' : '个分类'}，${spec.series.length} 个系列（${series}）。`
+    : `Chart "${spec.title}": ${kind}, ${count} ${unit}, ${spec.series.length} series (${series}).`;
 }

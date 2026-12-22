@@ -8,7 +8,7 @@ import {
   TooltipComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
-import { CanvasRenderer } from 'echarts/renderers';
+import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
 
 import './app.css';
 import {
@@ -30,6 +30,7 @@ echarts.use([
   TitleComponent,
   DataZoomComponent,
   CanvasRenderer,
+  SVGRenderer,
 ]);
 
 const STRINGS = {
@@ -134,6 +135,25 @@ const renderTable = () => {
   table.replaceChildren();
   if (!showTable || !spec) return;
   const head = table.insertRow();
+  if (spec.chartType === 'scatter') {
+    for (const label of ['Series', 'X', 'Y']) {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      head.append(cell);
+    }
+    for (const series of spec.series) {
+      if (!Array.isArray(series.data[0])) continue;
+      for (const point of series.data as [number, number][]) {
+        const row = table.insertRow();
+        for (const value of [series.name, point[0], point[1]]) {
+          const cell = document.createElement('td');
+          cell.textContent = String(value);
+          row.append(cell);
+        }
+      }
+    }
+    return;
+  }
   const headCell = document.createElement('th');
   headCell.textContent = strings.category;
   head.append(headCell);
@@ -195,15 +215,29 @@ const toBase64 = (blob: Blob) =>
 const exportChart = async (kind: 'png' | 'svg') => {
   if (!chart || !spec) return;
   const name = `${spec.title.replace(/[\\/:*?"<>|]+/g, '_').trim().slice(0, 60) || 'chart'}.${kind}`;
-  const source =
-    kind === 'png'
-      ? chart.getDataURL({
-          type: 'png',
-          pixelRatio: 2,
-          backgroundColor: theme === 'dark' ? '#1F2329' : '#FFFFFF',
-        })
-      : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(chart.renderToSVGString())}`;
-  const blob = await (await fetch(source)).blob();
+  let blob: Blob;
+  if (kind === 'png') {
+    const source = chart.getDataURL({
+      type: 'png',
+      pixelRatio: 2,
+      backgroundColor: theme === 'dark' ? '#1F2329' : '#FFFFFF',
+    });
+    blob = await (await fetch(source)).blob();
+  } else {
+    const container = root.querySelector<HTMLElement>('#chart');
+    const svgChart = echarts.init(null, undefined, {
+      renderer: 'svg',
+      ssr: true,
+      width: Math.max(1, Math.round(container?.clientWidth ?? 800)),
+      height: Math.max(1, Math.round(container?.clientHeight ?? 480)),
+    });
+    try {
+      svgChart.setOption(buildChartOption(spec, { theme, showLegend }), true);
+      blob = new Blob([svgChart.renderToSVGString()], { type: 'image/svg+xml' });
+    } finally {
+      svgChart.dispose();
+    }
+  }
   const capabilities = app.getHostCapabilities() as { downloadFile?: unknown } | undefined;
   if (capabilities?.downloadFile && typeof app.downloadFile === 'function') {
     const result = await app.downloadFile({

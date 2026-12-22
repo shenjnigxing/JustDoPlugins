@@ -3,6 +3,9 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+
+import { prepareAppDataDirectory } from '../../../shared/data-directory';
+import { SqliteRecordStore } from '../../../shared/record-store';
 import {
   CallToolRequestSchema,
   ListResourcesRequestSchema,
@@ -48,14 +51,22 @@ export interface StoredChart {
 }
 
 /** Chart state lives in the MCP process; the native runtime owns the transcript. */
-export function createChartStore() {
-  const charts = new Map<string, ChartSpec>();
+export function createChartStore(dataDirectory?: string) {
+  const durable = dataDirectory
+    ? new SqliteRecordStore<ChartSpec>(path.join(dataDirectory, 'charts.sqlite'), 'echarts')
+    : undefined;
+  const charts = new Map<string, ChartSpec>(durable?.values() ?? []);
   return {
     create(args: unknown): StoredChart {
       const chart = normalizeChartInput(args);
       const chartId = `chart-${randomUUID()}`;
-      if (charts.size >= MAX_CHARTS) charts.delete(charts.keys().next().value as string);
+      if (charts.size >= MAX_CHARTS) {
+        const oldest = charts.keys().next().value as string;
+        charts.delete(oldest);
+        durable?.delete(oldest);
+      }
       charts.set(chartId, chart);
+      durable?.set(chartId, chart);
       return { chartId, chart };
     },
     update(args: unknown): StoredChart {
@@ -75,16 +86,23 @@ export function createChartStore() {
         smooth: current.smooth,
       });
       charts.set(chartId, next);
+      durable?.set(chartId, next);
       return { chartId, chart: next };
     },
     get(chartId: string): ChartSpec | undefined {
       return charts.get(chartId);
     },
+    close() {
+      durable?.close();
+    },
   };
 }
 
-export function createChartServer(openResource: () => Promise<{ read: () => Promise<unknown> }>) {
-  const store = createChartStore();
+export function createChartServer(
+  openResource: () => Promise<{ read: () => Promise<unknown> }>,
+  dataDirectory?: string,
+) {
+  const store = createChartStore(dataDirectory);
   let resource: Promise<{ read: () => Promise<unknown> }> | undefined;
   let closed = false;
 
@@ -93,12 +111,14 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
     {
       capabilities: { tools: {}, resources: {} },
       instructions:
-        'Render offline charts with create_chart. Supply categories and numeric series; the plugin owns the rendering, the legend, the theme and PNG/SVG export. The result embeds an interactive chart the user can switch, restyle and export.',
+        'Render offline charts with create_chart. Supply categories and numeric series for category charts, or [x, y] pairs for scatter charts; the plugin owns rendering, the legend, the theme and PNG/SVG export. The result embeds an interactive chart the user can switch, restyle and export.',
     },
   );
 
   server.onclose = () => {
+    if (closed) return;
     closed = true;
+    store.close();
   };
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -108,7 +128,7 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
         title: 'ECharts',
         icons: ICONS,
         description:
-          'Create an interactive offline chart in the conversation. Use for trends, comparisons, distributions and KPI breakdowns. Provide categories (axis labels) and one or more numeric series; the plugin renders bar, line, area, pie or scatter charts and lets the user switch type, theme and export PNG/SVG. Chinese labels are supported.',
+          'Create an interactive offline chart in the conversation. Use for trends, comparisons, distributions and KPI breakdowns. Provide categories and numeric series for bar, line, area or pie charts, or [x, y] pairs for scatter charts; the plugin renders the chart and lets the user switch type, theme and export PNG/SVG. Chinese labels are supported.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -126,7 +146,7 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
               type: 'array',
               maxItems: MAX_CATEGORIES,
               items: { type: 'string', maxLength: MAX_LABEL_LENGTH },
-              description: 'Ordered category labels, one per data point.',
+              description: 'Ordered category labels for bar, line, area and pie charts. Omit for scatter charts.',
             },
             series: {
               type: 'array',
@@ -136,12 +156,20 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
                 type: 'object',
                 properties: {
                   name: { type: 'string', maxLength: MAX_LABEL_LENGTH },
-                  data: { type: 'array', items: { type: 'number' } },
+                  data: {
+                    type: 'array',
+                    items: {
+                      oneOf: [
+                        { type: 'number' },
+                        { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
+                      ],
+                    },
+                  },
                 },
                 required: ['name', 'data'],
                 additionalProperties: false,
               },
-              description: 'Numeric series. Every series needs one value per category.',
+              description: 'For category charts, provide one number per category. For scatter charts, provide [x, y] pairs.',
             },
             unit: {
               type: 'string',
@@ -157,10 +185,10 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
             stacked: { type: 'boolean', description: 'Stack the series.' },
             smooth: { type: 'boolean', description: 'Smooth line charts.' },
           },
-          required: ['categories', 'series'],
+          required: ['series'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         _meta: { ui: { resourceUri: ECHARTS_UI_RESOURCE } },
       },
       {
@@ -179,7 +207,7 @@ export function createChartServer(openResource: () => Promise<{ read: () => Prom
           required: ['chartId'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
         _meta: { ui: { resourceUri: ECHARTS_UI_RESOURCE, visibility: ['app'] } },
       },
     ],
@@ -250,7 +278,8 @@ export async function createAppResource(directory: string) {
 }
 
 export async function main() {
-  const server = createChartServer(() => createAppResource(__dirname));
+  const dataDirectory = await prepareAppDataDirectory('echarts');
+  const server = createChartServer(() => createAppResource(__dirname), dataDirectory);
   const close = () => void server.close();
   process.once('SIGTERM', close);
   process.once('SIGINT', close);

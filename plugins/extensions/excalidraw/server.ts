@@ -4,6 +4,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
+
+import { prepareAppDataDirectory } from '../../../shared/data-directory';
+import { SqliteRecordStore } from '../../../shared/record-store';
 import {
   CallToolRequestSchema,
   ListResourcesRequestSchema,
@@ -22,6 +25,7 @@ import {
   MAX_FONT_SIZE,
   MAX_LABEL_LENGTH,
   MAX_RADIUS,
+  MAX_SCENE_LENGTH,
   MAX_STROKE_WIDTH,
   MAX_TITLE_LENGTH,
   MIN_FONT_SIZE,
@@ -140,16 +144,25 @@ const elementSchema = {
   items: { oneOf: [shapeSchema, textSchema, arrowSchema, lineSchema] },
 };
 
+const editableElementSchema = { ...elementSchema, minItems: 0 };
+
 /** Sketch state lives in the MCP process; the native runtime owns the transcript. */
-export function createSketchStore() {
-  const sketches = new Map<string, SketchSpec>();
+export function createSketchStore(dataDirectory?: string) {
+  const durable = dataDirectory
+    ? new SqliteRecordStore<SketchSpec>(path.join(dataDirectory, 'sketches.sqlite'), 'excalidraw')
+    : undefined;
+  const sketches = new Map<string, SketchSpec>(durable?.values() ?? []);
   return {
     create(args: unknown): StoredSketch {
       const sketch = normalizeSketchInput(args);
       const sketchId = `sketch-${randomUUID()}`;
-      if (sketches.size >= MAX_SKETCHES)
-        sketches.delete(sketches.keys().next().value as string);
+      if (sketches.size >= MAX_SKETCHES) {
+        const oldest = sketches.keys().next().value as string;
+        sketches.delete(oldest);
+        durable?.delete(oldest);
+      }
       sketches.set(sketchId, sketch);
+      durable?.set(sketchId, sketch);
       return { sketchId, sketch };
     },
     update(args: unknown): StoredSketch {
@@ -161,12 +174,17 @@ export function createSketchStore() {
         title: input.title ?? current.title,
         background: input.background ?? current.background,
         elements: input.elements ?? current.elements,
-      });
+        sceneJson: input.sceneJson ?? current.sceneJson,
+      }, { allowEmpty: true });
       sketches.set(sketchId, next);
+      durable?.set(sketchId, next);
       return { sketchId, sketch: next };
     },
     get(sketchId: string): SketchSpec | undefined {
       return sketches.get(sketchId);
+    },
+    close() {
+      durable?.close();
     },
   };
 }
@@ -249,8 +267,11 @@ export async function startAssets(directory: string) {
   return { http, origin, base: `${origin}/${token}/excalidraw/` };
 }
 
-export function createSketchServer(openResource: () => Promise<{ read: () => Promise<unknown> }>) {
-  const store = createSketchStore();
+export function createSketchServer(
+  openResource: () => Promise<{ read: () => Promise<unknown> }>,
+  dataDirectory?: string,
+) {
+  const store = createSketchStore(dataDirectory);
   let resource: Promise<{ read: () => Promise<unknown> }> | undefined;
   let closed = false;
 
@@ -266,6 +287,7 @@ export function createSketchServer(openResource: () => Promise<{ read: () => Pro
   server.onclose = () => {
     if (closed) return;
     closed = true;
+    store.close();
     void resource?.then(view => view.close()).catch(() => undefined);
   };
 
@@ -298,7 +320,7 @@ export function createSketchServer(openResource: () => Promise<{ read: () => Pro
           required: ['elements'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         _meta: { ui: { resourceUri: EXCALIDRAW_UI_RESOURCE } },
       },
       {
@@ -313,12 +335,13 @@ export function createSketchServer(openResource: () => Promise<{ read: () => Pro
             sketchId: { type: 'string', description: 'Identifier of the sketch to update.' },
             title: { type: 'string', maxLength: MAX_TITLE_LENGTH },
             background: { type: 'string', description: 'Canvas background as #rrggbb.' },
-            elements: elementSchema,
+            elements: editableElementSchema,
+            sceneJson: { type: 'string', maxLength: MAX_SCENE_LENGTH, description: 'Complete serialized Excalidraw scene returned by the editor; preserves native elements and embedded files.' },
           },
           required: ['sketchId'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
         _meta: { ui: { resourceUri: EXCALIDRAW_UI_RESOURCE, visibility: ['app'] } },
       },
     ],
@@ -418,7 +441,8 @@ export async function createAppResource(directory: string) {
 }
 
 export async function main() {
-  const server = createSketchServer(() => createAppResource(__dirname));
+  const dataDirectory = await prepareAppDataDirectory('excalidraw');
+  const server = createSketchServer(() => createAppResource(__dirname), dataDirectory);
   const close = () => void server.close();
   process.once('SIGTERM', close);
   process.once('SIGINT', close);
