@@ -7,6 +7,8 @@
 从宿主的扩展入口导入 Excalidraw 的完整交付目录或对应 `.tgz`，然后启用 `excalidraw-app`。仓库生成的导入目录为 `dist/plugins/extensions/excalidraw/`，压缩包位于 `dist/archives/extensions/`。
 OpenClaw 管理 MCP 服务 `excalidraw`。白板由模型在消息中创建，宿主负责承载交互视图。停用和普通卸载不会影响已生成的草图记录；前提是宿主保留该插件的数据目录。
 
+插件包含与 ECharts 一致的原生扩展入口 `extension.ts`。当前 Excalidraw 的能力由 MCP App 服务提供，不额外注册 OpenClaw host method；入口保留用于宿主扩展加载、构建产物和包清单的一致性。
+
 ## 基本使用
 
 1. 模型调用 `create_sketch` 提交规格：`elements` 为有序元素列表，形状需要 `x` `y` `width` `height`，文本需要 `x` `y`，箭头和连线需要 `x` `y` `x2` `y2`。
@@ -44,4 +46,4 @@ Excalidraw 渲染器、样式表与字体随扩展交付。字体由本机回环
 
 ## 验证边界
 
-宿主内的实际呈现、引用与安装流程需在匹配版本的 OpenClaw 环境按接入文档验收；本仓库的自动检查覆盖规格校验、场景生成、MCP 工具与字体资源。
+自动验证包括规格边界与原生场景往返、持久化恢复、MCP App 工具/资源注册、离线视图契约、构建产物完整性。浏览器中的完整手绘、图片粘贴及宿主安装流程仍需在匹配版本的 OpenClaw 环境进行人工验收。
