@@ -146,7 +146,7 @@ export function createChartServer(
               type: 'array',
               maxItems: MAX_CATEGORIES,
               items: { type: 'string', maxLength: MAX_LABEL_LENGTH },
-              description: 'Ordered category labels, one per data point.',
+              description: 'Ordered category labels for bar, line, area and pie charts. Omit for scatter charts.',
             },
             series: {
               type: 'array',
@@ -156,12 +156,20 @@ export function createChartServer(
                 type: 'object',
                 properties: {
                   name: { type: 'string', maxLength: MAX_LABEL_LENGTH },
-                  data: { type: 'array', items: { type: 'number' } },
+                  data: {
+                    type: 'array',
+                    items: {
+                      oneOf: [
+                        { type: 'number' },
+                        { type: 'array', minItems: 2, maxItems: 2, items: { type: 'number' } },
+                      ],
+                    },
+                  },
                 },
                 required: ['name', 'data'],
                 additionalProperties: false,
               },
-              description: 'Numeric series. Every series needs one value per category.',
+              description: 'For category charts, provide one number per category. For scatter charts, provide [x, y] pairs.',
             },
             unit: {
               type: 'string',
@@ -177,7 +185,7 @@ export function createChartServer(
             stacked: { type: 'boolean', description: 'Stack the series.' },
             smooth: { type: 'boolean', description: 'Smooth line charts.' },
           },
-          required: ['categories', 'series'],
+          required: ['series'],
           additionalProperties: false,
         },
         annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
