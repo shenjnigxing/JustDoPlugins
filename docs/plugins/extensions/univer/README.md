@@ -2,6 +2,19 @@
 
 用 Univer 在 OpenClaw 中整理预算、排期、库存等表格。导入已有工作簿后，可以编辑单元格、公式和格式，排序筛选，再保存或导出结果。
 
+## 上游项目与官方学习资源
+
+本扩展基于 [Univer](https://univer.ai/) 的开源表格能力构建。Univer 是可嵌入应用的文档与协作套件，包含 Sheets、Docs 等产品方向；表格场景覆盖工作簿与工作表、单元格编辑、公式、格式、行列操作及文件导入导出等能力。本扩展当前聚焦 Sheets 工作簿编辑和受控文件工作流，具体支持范围以本文“兼容范围”“容量限制”及操作清单为准。
+
+- [Univer 官方网站](https://univer.ai/)
+- [Univer 官方文档](https://docs.univer.ai/)
+- [Sheets 快速开始](https://docs.univer.ai/guides/sheets)
+- [公式与函数文档](https://docs.univer.ai/guides/sheets/features/formula)
+- [GitHub 源码](https://github.com/dream-num/univer)
+- [本扩展使用的 Univer 1.6.3 版本](https://github.com/dream-num/univer/releases/tag/v1.6.3)
+
+**在本扩展中怎么用：** 可从首页新建空白工作簿，或通过“导入表格”载入 XLSX、CSV、TSV；也可以让助手根据列标题和行数据调用 `create_spreadsheet` 创建表格。直接在单元格中输入值或以 `=` 开头的公式，使用工具栏或助手调整格式、工作表、行列和筛选。编辑后主动保存；对工作区只读源文件，可先“保存副本”，有明确写回授权时才可保存回原文件。助手修改当前打开的未保存工作簿时，应先读取快照/能力，再按内容戳提交操作，最后由用户确认保存。大文件、复杂 Excel 对象和不支持的公式请先核对本文限制。
+
 ## 安装与打开
 
 从宿主的扩展入口导入 Univer 的完整交付目录或对应 `.tgz`，然后启用 `univer-app`。仓库生成的导入目录为 `dist/plugins/extensions/univer/`，压缩包位于 `dist/archives/extensions/`。
