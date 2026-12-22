@@ -649,6 +649,9 @@ const SKETCH_KIND_NAMES: Record<string, Record<string, string>> = {
     text: '文本',
     arrow: '箭头',
     line: '连线',
+    freedraw: '自由绘制',
+    image: '图片',
+    frame: '画框',
   },
   en: {
     rectangle: 'rectangle',
@@ -657,6 +660,9 @@ const SKETCH_KIND_NAMES: Record<string, Record<string, string>> = {
     text: 'text',
     arrow: 'arrow',
     line: 'line',
+    freedraw: 'free-draw',
+    image: 'image',
+    frame: 'frame',
   },
 };
 
@@ -679,15 +685,20 @@ export function buildSceneFiles(spec: SketchSpec): Record<string, unknown> {
 
 export function describeSketch(spec: SketchSpec, locale = 'en'): string {
   const names = SKETCH_KIND_NAMES[locale] ?? SKETCH_KIND_NAMES.en;
+  const native = spec.sceneJson
+    ? (JSON.parse(spec.sceneJson) as { elements?: Array<{ type?: unknown; isDeleted?: unknown }> }).elements
+        ?.filter(element => element.isDeleted !== true)
+        .map(element => String(element.type ?? 'element'))
+    : undefined;
+  const kinds = native ?? spec.elements.map(entry => entry.type);
   const counts = new Map<string, number>();
-  for (const entry of spec.elements)
-    counts.set(entry.type, (counts.get(entry.type) ?? 0) + 1);
+  for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
   const summary = [...counts.entries()]
     .map(([kind, count]) => `${count} ${names[kind] ?? kind}`)
     .join('、');
   return locale === 'zh'
-    ? `草图「${spec.title}」：共 ${spec.elements.length} 个元素（${summary}）。`
-    : `Sketch "${spec.title}": ${spec.elements.length} elements (${summary}).`;
+    ? `草图「${spec.title}」：共 ${kinds.length} 个元素（${summary}）。`
+    : `Sketch "${spec.title}": ${kinds.length} elements (${summary}).`;
 }
 
 const clampCoordinate = (value: number) =>
