@@ -388,10 +388,40 @@ export function normalizeSketchInput(
     catch { throw new Error('sceneJson must contain valid JSON.'); }
     if (!isPlainObject(nativeScene) || !Array.isArray(nativeScene.elements) ||
         nativeScene.elements.length > MAX_NATIVE_ELEMENTS ||
-        !nativeScene.elements.every(isPlainObject) ||
+        (nativeScene.type !== undefined && nativeScene.type !== 'excalidraw') ||
         (nativeScene.appState !== undefined && !isPlainObject(nativeScene.appState)) ||
         (nativeScene.files !== undefined && !isPlainObject(nativeScene.files)))
       throw new Error('sceneJson must contain a valid bounded Excalidraw scene.');
+
+    const identifiers = new Set<string>();
+    for (const [index, element] of nativeScene.elements.entries()) {
+      if (!isPlainObject(element) ||
+          typeof element.id !== 'string' || !element.id.trim() || element.id.length > 255 ||
+          typeof element.type !== 'string' || !element.type.trim() || element.type.length > 32)
+        throw new Error(`sceneJson.elements[${index}] must have a bounded id and type.`);
+      if (identifiers.has(element.id))
+        throw new Error(`sceneJson contains duplicate element id "${element.id}".`);
+      identifiers.add(element.id);
+      for (const field of ['x', 'y', 'width', 'height'] as const) {
+        const value = element[field];
+        if (value !== undefined &&
+            (typeof value !== 'number' || !Number.isFinite(value) ||
+             Math.abs(value) > (field === 'width' || field === 'height' ? MAX_DIMENSION : MAX_COORDINATE)))
+          throw new Error(`sceneJson.elements[${index}].${field} must be a finite in-range number.`);
+      }
+    }
+
+    if (nativeScene.files !== undefined) {
+      for (const [fileId, file] of Object.entries(nativeScene.files)) {
+        if (!fileId || fileId.length > 255 || !isPlainObject(file))
+          throw new Error('sceneJson.files must contain bounded image file records.');
+        const dataURL = file.dataURL;
+        if (dataURL !== undefined &&
+            (typeof dataURL !== 'string' ||
+             !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]*={0,2}$/.test(dataURL)))
+          throw new Error(`sceneJson.files["${fileId}"].dataURL must be a supported base64 image data URL.`);
+      }
+    }
   }
   const sceneLength = JSON.stringify(elements).length;
   if (sceneLength > MAX_SCENE_LENGTH)
