@@ -2,6 +2,18 @@
 
 用 Excalidraw 在 OpenClaw 中绘制架构草图、流程草图、思维导图和系统概览。模型按声明式形状列表提交草图，结果在消息中以可编辑白板呈现，用户可以继续绘制、导出 PNG 或 SVG，也可以把编辑结果保存回扩展。
 
+## 上游项目与官方学习资源
+
+本扩展基于 [Excalidraw](https://excalidraw.com/) 开源白板编辑器。Excalidraw 以手绘风格呈现图形，适合快速绘制流程图、架构图、关系图、线框图和自由草图。上游编辑器提供无限画布、缩放平移、形状与箭头、文本、自由绘制、图片、图形库以及 PNG/SVG/JSON 导出等能力；本扩展实际开放范围以本文“格式与能力”及当前交付版本为准。
+
+- [Excalidraw 在线官网](https://excalidraw.com/)
+- [官方文档](https://docs.excalidraw.com/)
+- [官方 GitHub 与能力说明](https://github.com/excalidraw/excalidraw)
+- [官方公共图形库](https://libraries.excalidraw.com/)
+- [Mermaid 转 Excalidraw 项目](https://github.com/excalidraw/mermaid-to-excalidraw)（上游生态参考；本扩展当前不包含 Mermaid 导入渲染器）
+
+**在本扩展中怎么用：** 描述希望表达的主题、节点、关系和布局，例如“画一张用户登录流程图，包含输入账号、校验密码、二次验证和登录成功/失败分支”。助手调用 `create_sketch` 创建白板；打开消息中的画布后，可继续拖动、编辑形状与文字、自由绘制或添加图片。完成后点击保存，再按需导出 PNG/SVG 或复制场景 JSON。注意：模型创建入口使用受限形状清单，编辑器保存会保留完整原生场景；Mermaid 自动转换不在当前扩展支持范围内。
+
 ## 安装与打开
 
 从宿主的扩展入口导入 Excalidraw 的完整交付目录或对应 `.tgz`，然后启用 `excalidraw-app`。仓库生成的导入目录为 `dist/plugins/extensions/excalidraw/`，压缩包位于 `dist/archives/extensions/`。
