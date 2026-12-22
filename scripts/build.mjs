@@ -146,6 +146,7 @@ for (const name of apps.filter(name => !requested || requested === name)) {
         `plugins/extensions/${name}/openclaw.plugin.json`,
         'scripts/build.mjs',
         'scripts/apps.mjs',
+        'scripts/build-guards.mjs',
         'package.json',
         'package-lock.json',
       ]

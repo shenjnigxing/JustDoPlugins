@@ -1,16 +1,17 @@
-const EXTERNAL_ORIGIN = String.raw`https?:\\/\\/(?!(?:127\\.0\\.0\\.1|localhost)(?::|\\/))`;
+const EXTERNAL_ORIGIN = 'https?://(?!(?:127\\.0\\.0\\.1|localhost)(?::|/))';
 const EXTERNAL_HTML_ASSET = new RegExp(
-  String.raw`<(?:script|link)[^>]+(?:src|href)=["']${EXTERNAL_ORIGIN}`,
+  `<(?:script|link)[^>]+(?:src|href)=["']${EXTERNAL_ORIGIN}`,
   'i',
 );
 const EXTERNAL_CSS_ASSET = new RegExp(
-  String.raw`(?:@import\\s+(?:url\\()?\\s*|url\\(\\s*)["']?${EXTERNAL_ORIGIN}`,
+  `(?:@import\\s+(?:url\\()?\\s*|url\\(\\s*)["']?${EXTERNAL_ORIGIN}`,
   'i',
 );
 
 /** A plugin namespace makes an esbuild input virtual instead of a real file. */
 export const isVirtualModule = file => {
-  const head = file.replaceAll('\\\\', '/').split('/')[0];
+  const normalized = file.replaceAll(/\\\\/g, '/');
+  const head = normalized.split('/')[0];
   return head.includes(':') && !/^[A-Za-z]:$/.test(head);
 };
 
