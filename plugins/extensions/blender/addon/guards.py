@@ -1,9 +1,10 @@
-"""Weak guard for model-written Python executed inside Blender.
+"""Best-effort guard for explicitly enabled model-written Python.
 
-This is not a sandbox. It blocks the builtins and modules that are guaranteed
-to break the session, read or write files, or reach the network. The plugin
-documentation says so explicitly and points the model at the whitelisted scene
-operations first.
+This module is not a sandbox and must never be treated as a security boundary.
+Python introspection, Blender APIs and unblocked modules can still reach local
+resources. The add-on therefore disables arbitrary Python execution by default
+and requires a user opt-in in its preferences. Whitelisted scene operations
+remain the preferred interface for ordinary changes.
 """
 
 import builtins
