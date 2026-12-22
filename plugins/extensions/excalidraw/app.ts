@@ -252,10 +252,6 @@ const saveSketch = async () => {
     return;
   }
   const elements = toSketchElements(sceneElements);
-  if (elements.length === 0) {
-    status(strings.failed);
-    return;
-  }
   try {
     const result = await app.callServerTool({
       name: EXCALIDRAW_UPDATE_TOOL,
