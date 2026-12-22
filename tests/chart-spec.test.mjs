@@ -98,6 +98,7 @@ test('normalizes scatter data as numeric XY pairs with value axes', () => {
   });
   assert.deepEqual(spec.categories, []);
   assert.deepEqual(spec.series[0].data, [[1, 2], [3.5, 4.25]]);
+  assert.match(describeChart(spec, 'zh'), /2 个散点/);
   const option = buildChartOption(spec) as Record<string, any>;
   assert.equal(option.xAxis.type, 'value');
   assert.equal(option.yAxis.type, 'value');
