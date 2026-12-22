@@ -61,6 +61,11 @@ test('rejects invalid sketches', () => {
   );
 });
 
+test('allows an empty scene only when explicitly normalizing an update', () => {
+  assert.throws(() => normalizeSketchInput({ elements: [] }), /at least one/);
+  assert.deepEqual(normalizeSketchInput({ elements: [] }, { allowEmpty: true }).elements, []);
+});
+
 test('builds deterministic scene elements with bound labels', () => {
   const spec = normalizeSketchInput(request);
   const elements = buildSceneElements(spec);
