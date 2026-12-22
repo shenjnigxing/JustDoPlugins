@@ -406,7 +406,7 @@ export function normalizeSketchInput(
         const value = element[field];
         if (value !== undefined &&
             (typeof value !== 'number' || !Number.isFinite(value) ||
-             Math.abs(value) > (field === 'width' || field === 'height' ? MAX_DIMENSION : MAX_COORDINATE)))
+             (field === 'width' || field === 'height' ? value < 0 || value > MAX_DIMENSION : Math.abs(value) > MAX_COORDINATE)))
           throw new Error(`sceneJson.elements[${index}].${field} must be a finite in-range number.`);
       }
     }
