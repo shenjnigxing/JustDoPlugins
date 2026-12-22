@@ -22,6 +22,7 @@ export const SKETCH_ELEMENT_KINDS = [
 ] as const;
 
 export const MAX_ELEMENTS = 200;
+export const MAX_NATIVE_ELEMENTS = 1000;
 export const MAX_SCENE_LENGTH = 1_000_000;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_LABEL_LENGTH = 500;
@@ -384,7 +385,7 @@ export function normalizeSketchInput(
     try { nativeScene = JSON.parse(sceneJson); }
     catch { throw new Error('sceneJson must contain valid JSON.'); }
     if (!isPlainObject(nativeScene) || !Array.isArray(nativeScene.elements) ||
-        nativeScene.elements.length > MAX_ELEMENTS ||
+        nativeScene.elements.length > MAX_NATIVE_ELEMENTS ||
         !nativeScene.elements.every(isPlainObject) ||
         (nativeScene.appState !== undefined && !isPlainObject(nativeScene.appState)) ||
         (nativeScene.files !== undefined && !isPlainObject(nativeScene.files)))
