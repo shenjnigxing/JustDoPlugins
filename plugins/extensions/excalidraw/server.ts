@@ -173,6 +173,7 @@ export function createSketchStore(dataDirectory?: string) {
         title: input.title ?? current.title,
         background: input.background ?? current.background,
         elements: input.elements ?? current.elements,
+        sceneJson: input.sceneJson ?? current.sceneJson,
       }, { allowEmpty: true });
       sketches.set(sketchId, next);
       durable?.set(sketchId, next);
@@ -334,6 +335,7 @@ export function createSketchServer(
             title: { type: 'string', maxLength: MAX_TITLE_LENGTH },
             background: { type: 'string', description: 'Canvas background as #rrggbb.' },
             elements: editableElementSchema,
+            sceneJson: { type: 'string', maxLength: MAX_SCENE_LENGTH, description: 'Complete serialized Excalidraw scene returned by the editor; preserves native elements and embedded files.' },
           },
           required: ['sketchId'],
           additionalProperties: false,
