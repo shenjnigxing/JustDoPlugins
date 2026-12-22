@@ -340,14 +340,17 @@ function normalizeLine(
 }
 
 /** Validate a caller supplied sketch request and return the canonical specification. */
-export function normalizeSketchInput(args: unknown): SketchSpec {
+export function normalizeSketchInput(
+  args: unknown,
+  options: { allowEmpty?: boolean } = {},
+): SketchSpec {
   if (!isPlainObject(args)) throw new Error('Sketch input must be an object.');
   assertKnownFields(args, ['title', 'background', 'elements'], 'sketch');
   const title = readText(args.title, 'title', MAX_TITLE_LENGTH) ?? 'Sketch';
   const background =
     readColor(args.background, 'background', true) ?? DEFAULT_BACKGROUND_COLOR;
   if (!Array.isArray(args.elements)) throw new Error('elements must be an array.');
-  if (args.elements.length === 0)
+  if (args.elements.length === 0 && options.allowEmpty !== true)
     throw new Error('elements must contain at least one shape.');
   if (args.elements.length > MAX_ELEMENTS)
     throw new Error(`elements must contain at most ${MAX_ELEMENTS} entries.`);
