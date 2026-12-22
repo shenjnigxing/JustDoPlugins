@@ -11,7 +11,9 @@ import { createRoot } from 'react-dom/client';
 
 import {
   EXCALIDRAW_UPDATE_TOOL,
+  buildSceneAppState,
   buildSceneElements,
+  buildSceneFiles,
   describeSketch,
   toSketchElements,
   type SketchSpec,
@@ -67,6 +69,7 @@ let sketchId = '';
 let spec: SketchSpec | undefined;
 let sceneElements: readonly Record<string, unknown>[] = [];
 let sceneAppState: Record<string, unknown> = {};
+let sceneFiles: Record<string, unknown> = {};
 let loadedSignature = '';
 let sceneVersion = 0;
 let reactRoot: ReturnType<typeof createRoot> | undefined;
@@ -180,7 +183,7 @@ const exportPng = async () => {
             ? sceneAppState.viewBackgroundColor
             : '#ffffff',
       },
-      files: {},
+      files: sceneFiles,
       exportPadding: 12,
       maxWidthOrHeight: 2400,
     } as never);
@@ -208,7 +211,7 @@ const exportSvg = async () => {
             ? sceneAppState.viewBackgroundColor
             : '#ffffff',
       },
-      files: {},
+      files: sceneFiles,
       exportPadding: 12,
     } as never);
     const markup = new XMLSerializer().serializeToString(svg);
@@ -221,7 +224,7 @@ const exportSvg = async () => {
 
 const copyJson = async () => {
   if (!spec) return;
-  const json = serializeAsJSON(visibleElements(), sceneAppState as never, {}, 'local');
+  const json = serializeAsJSON(visibleElements(), sceneAppState as never, sceneFiles as never, 'local');
   try {
     await navigator.clipboard.writeText(json);
     status(strings.copied);
@@ -252,10 +255,11 @@ const saveSketch = async () => {
     return;
   }
   const elements = toSketchElements(sceneElements);
+  const sceneJson = serializeAsJSON(visibleElements(), sceneAppState as never, sceneFiles as never, 'local');
   try {
     const result = await app.callServerTool({
       name: EXCALIDRAW_UPDATE_TOOL,
-      arguments: { sketchId, title: spec.title, elements },
+      arguments: { sketchId, title: spec.title, elements, sceneJson }, 
     });
     if (result.isError) {
       status(strings.failed);
@@ -281,15 +285,17 @@ const renderCanvas = () => {
       key: sceneVersion,
       initialData: () => ({
         elements: buildSceneElements(scene),
-        appState: { viewBackgroundColor: scene.background },
-        files: {},
+        appState: buildSceneAppState(scene),
+        files: buildSceneFiles(scene),
       }),
       onChange: (
         elements: readonly Record<string, unknown>[],
         appState: Record<string, unknown>,
+        files: Record<string, unknown>,
       ) => {
         sceneElements = elements;
         sceneAppState = appState;
+        sceneFiles = files;
         const next = signature(elements);
         if (loadedSignature === '') {
           // The first change after loading is the baseline of the current scene.
