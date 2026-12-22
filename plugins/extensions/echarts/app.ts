@@ -135,6 +135,25 @@ const renderTable = () => {
   table.replaceChildren();
   if (!showTable || !spec) return;
   const head = table.insertRow();
+  if (spec.chartType === 'scatter') {
+    for (const label of ['Series', 'X', 'Y']) {
+      const cell = document.createElement('th');
+      cell.textContent = label;
+      head.append(cell);
+    }
+    for (const series of spec.series) {
+      if (!Array.isArray(series.data[0])) continue;
+      for (const point of series.data as [number, number][]) {
+        const row = table.insertRow();
+        for (const value of [series.name, point[0], point[1]]) {
+          const cell = document.createElement('td');
+          cell.textContent = String(value);
+          row.append(cell);
+        }
+      }
+    }
+    return;
+  }
   const headCell = document.createElement('th');
   headCell.textContent = strings.category;
   head.append(headCell);
