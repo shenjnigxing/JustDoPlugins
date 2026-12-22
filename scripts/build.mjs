@@ -8,15 +8,11 @@ import { build } from 'esbuild';
 
 import { discoverApps, sourceFingerprint } from './apps.mjs';
 import { buildDesktopCompanions, discoverDesktopCompanions } from './desktop-companions.mjs';
+import { assertNoExternalBrowserAssets, isVirtualModule } from './build-guards.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 
-/** A plugin namespace makes an esbuild input virtual instead of a real file. */
-const isVirtualModule = file => {
-  const head = file.replaceAll('\\', '/').split('/')[0];
-  return head.includes(':') && !/^[A-Za-z]:$/.test(head);
-};
 const requested = process.argv[2];
 const apps = await discoverApps();
 const companions = await discoverDesktopCompanions(root);
@@ -62,11 +58,8 @@ for (const name of apps.filter(name => !requested || requested === name)) {
     '<\\/style',
   );
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title><style>${css}</style></head><body><script type="module">${js}</script></body></html>`;
-  // Offline bundles rewrite the social embed templates of third-party
-  // libraries to a blocked loopback address, so only a public origin breaks
-  // the delivery contract.
-  if (/<(?:script|link)[^>]+(?:src|href)=["']https?:\/\/(?!(?:127\.0\.0\.1|localhost)(?::|\/))/i.test(html))
-    throw new Error('External browser asset detected.');
+  // Check only CSS and the static HTML shell, never inline JavaScript bundles.
+  assertNoExternalBrowserAssets(css, '<script type="module"></script>');
   await writeFile(join(output, 'app.html'), html);
   const server = await build({
     absWorkingDir: root,

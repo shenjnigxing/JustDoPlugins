@@ -48,7 +48,7 @@ body {
   gap: 8px;
   height: var(--app-header-height);
   min-height: 0;
-  padding: 4px var(--app-header-right) 4px var(--app-header-left);
+  padding: 0 var(--app-header-right) 0 var(--app-header-left);
   border-bottom: 1px solid var(--border);
   background: var(--surface-muted);
   flex: 0 0 auto;
@@ -122,10 +122,11 @@ body {
  * toolbar measures its own content box and drops the export actions before
  * anything can leave the visible row.
  */
-@container (max-width: 300px) {
-  .toolbar button[data-action='png'],
-  .toolbar button[data-action='svg'],
-  .toolbar button[data-action='copy'] {
+@media (max-width: 550px) {
+  /* Preserve the primary save action while hiding secondary exports. */
+  :root[data-shared-header] .toolbar button[data-action='png'],
+  :root[data-shared-header] .toolbar button[data-action='svg'],
+  :root[data-shared-header] .toolbar button[data-action='copy'] {
     display: none;
   }
 }

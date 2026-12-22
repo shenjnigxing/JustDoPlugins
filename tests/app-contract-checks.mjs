@@ -37,6 +37,8 @@ export async function verifyAppContract(page, frame) {
         titleVisible: getComputedStyle(title).display !== 'none',
         left: parseFloat(style.paddingLeft),
         right: parseFloat(style.paddingRight),
+        top: parseFloat(style.paddingTop),
+        bottom: parseFloat(style.paddingBottom),
         x: rect.x,
         width: rect.width,
         retained:
@@ -77,6 +79,8 @@ export async function verifyAppContract(page, frame) {
     assert.equal(state.height, layout.height, 'Shared toolbar must occupy exactly one row');
     assert.equal(state.left, layout.left);
     assert.equal(state.right, layout.right);
+    assert.equal(state.top, 0, 'Shared toolbar must not add vertical padding');
+    assert.equal(state.bottom, 0, 'Shared toolbar must not add vertical padding');
     assert.equal(state.x, viewportBaseline.x, 'Header insets must not move the editor');
     assert.equal(state.width, viewportBaseline.width, 'Header insets must not shrink the editor');
     assert.ok(state.retained, 'Layout changes must retain existing DOM and unsaved input');
