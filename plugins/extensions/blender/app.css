@@ -48,6 +48,11 @@ body {
   overflow: hidden;
 }
 
+:root[data-shared-header] .toolbar {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .app-title {
   flex: 0 1 auto;
   min-width: 0;
