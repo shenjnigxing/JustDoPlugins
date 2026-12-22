@@ -37,7 +37,7 @@ OpenClaw 管理 MCP 服务 `echarts`。图表由模型在消息中创建，宿�
 | `create_chart` | 模型     | 根据分类与数值系列创建图表，返回内嵌交互视图        |
 | `update_chart` | 仅视图   | 把视图内的图表类型或标题修改写回已存图表            |
 
-当前图表可通过 `echarts://chart/<chartId>` 资源读取。
+当前图表可通过 `echarts://chart/<chartId>` 资源读取。图表规格写入宿主为插件提供的持久数据目录（`PLUGIN_DATA`）；独立运行时需显式配置绝对路径 `MCP_APP_DATA_DIR`。服务重启后会从 SQLite 恢复记录。
 
 ## 运行资源
 
