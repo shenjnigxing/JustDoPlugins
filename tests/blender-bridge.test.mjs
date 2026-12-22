@@ -86,9 +86,9 @@ function startFakeBlender({ token, rejectToken = false }) {
           },
           node_tree_summary: { name: 'Material', kind: 'material', nodes: [], links: [] },
           capture_viewport: {
-            source: 'viewport',
-            width: 960,
-            height: 600,
+            source: request.params?.source ?? 'viewport',
+            width: request.params?.width ?? 960,
+            height: request.params?.height ?? 600,
             mimeType: 'image/png',
             data: PNG.toString('base64'),
             bytes: PNG.length,
@@ -207,6 +207,19 @@ test('a viewport capture is published as a readable PNG resource', async () => {
   const content = resource.contents.find(entry => entry.uri === uri);
   assert.equal(content.mimeType, 'image/png');
   assert.equal(Buffer.from(content.blob, 'base64').length, PNG.length);
+  await fake.close();
+});
+
+test('capture_viewport forwards requested dimensions to the bridge', async () => {
+  const fake = await startFakeBlender({ token: 'token-token-token-token-token-1234' });
+  const client = await connect(fake.descriptor);
+  const result = await client.callTool({
+    name: 'capture_viewport',
+    arguments: { source: 'camera', width: 800, height: 450 },
+  });
+  assert.equal(result.structuredContent.preview.source, 'camera');
+  assert.equal(result.structuredContent.preview.width, 800);
+  assert.equal(result.structuredContent.preview.height, 450);
   await fake.close();
 });
 
