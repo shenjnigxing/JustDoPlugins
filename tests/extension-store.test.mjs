@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { createChartStore } from '../plugins/extensions/echarts/server.ts';
-import { createSketchStore } from '../plugins/extensions/excalidraw/server.ts';
+process.env.ECHARTS_SERVER_TEST = '1';
+process.env.EXCALIDRAW_SERVER_TEST = '1';
+const { createChartStore } = await import('../plugins/extensions/echarts/server.ts');
+const { createSketchStore } = await import('../plugins/extensions/excalidraw/server.ts');
 
 function temporaryDirectory(t) {
   const directory = mkdtempSync(path.join(tmpdir(), 'openclaw-extension-store-'));
