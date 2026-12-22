@@ -320,7 +320,7 @@ export function createSketchServer(
           required: ['elements'],
           additionalProperties: false,
         },
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
         _meta: { ui: { resourceUri: EXCALIDRAW_UI_RESOURCE } },
       },
       {
