@@ -15,6 +15,7 @@
 | [Univer](plugins/extensions/univer/README.md) | 表格编辑、文件预览、源文件保存、MCP 工具与限制 |
 | [Perspective](plugins/extensions/perspective/README.md) | 数据导入、分析视图、MCP 工具与限制 |
 | [Blender](plugins/extensions/blender/README.md) | 场景检查、受控修改、视口预览、保存导出与限制 |
+| [3D Studio](plugins/extensions/studio3d/README.md) | 离线 3D 工作室：建模工作区、模型工具、保存恢复、导入导出与限制 |
 
 ## 开发与交付
 

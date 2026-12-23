@@ -241,9 +241,10 @@ export function mountApp(
   let libraryOffset = 0;
   let libraryLoaded = false;
   const events = new AbortController();
-  const profile = createLiveEditorProfile(options.kind === 'univer' ? 'spreadsheet' : 'analysis', {
-    query: Boolean(options.querySchema), inspect: Boolean(options.inspectSchema), save: true,
-  });
+  const profile = createLiveEditorProfile(
+    options.kind === 'univer' ? 'spreadsheet' : options.kind === 'studio3d' ? 'studio' : 'analysis',
+    { query: Boolean(options.querySchema), inspect: Boolean(options.inspectSchema), save: true },
+  );
   const app = createApp({ name: label, version: __APP_VERSION__ }, {
     tools: {}, experimental: { [LIVE_EDITOR_CAPABILITY]: profile },
   }, { autoResize: false });

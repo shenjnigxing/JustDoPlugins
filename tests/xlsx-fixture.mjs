@@ -1,7 +1,9 @@
-import ExcelJS from 'exceljs';
 import { createHash } from 'node:crypto';
 
 export async function spreadsheetFixture(date1904 = false, large = false) {
+  // ExcelJS is only needed by the spreadsheet modes and is not a repository
+  // dependency, so it is loaded when one of them runs.
+  const ExcelJS = (await import('exceljs')).default;
   const book = new ExcelJS.Workbook();
   book.properties.date1904 = date1904;
   const sheet = book.addWorksheet('部门预算');

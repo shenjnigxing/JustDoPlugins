@@ -39,6 +39,7 @@ Univer 的 stdio 服务使用纯数据操作契约，真实表格引擎在浏览
 
 应用的 JS、CSS、WASM 和字体均随交付包提供。MCP 服务在启动时核对服务端资源，在首次读取 `ui://` 时核对界面内容并启动受限回环服务。同一进程内的并发读取共用一次初始化。只发现或调用工具时无需加载界面资源或监听端口。回环服务检查 Host、请求方法和随机路径。资源声明只放行该本机 frame origin。
 该页面自己的 CSP 只允许内嵌脚本、Blob 模块/Worker 和 WASM，禁止网络连接和表单提交。
+需要执行用户脚本的应用在页面内以内嵌脚本生成函数，而不是放开 `unsafe-eval`：内嵌脚本本就是该策略允许的形式，因此不扩大页面的实际权限。3D Studio 的脚本控制台、模型脚本工具、样式模块与 JavaScript 附加组件都用这一方式编译，脚本语法错误按浏览器的实际信息报告。
 外层桥只在确切的父窗口与该编辑 frame 之间转发 JSON-RPC，不改变 OpenClaw 的 CSP。
 原生 opaque 内容的后代 frame 同样具有 opaque origin，因此 App 内部 relay 允许该
 精确子窗口的 `null` origin，并使用 opaque receiver 必需的通配 target；宿主通道保持精确 origin。

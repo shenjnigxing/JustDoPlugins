@@ -1,0 +1,29 @@
+/* The studio brings its own theme, which styles the whole page. The plugin chrome
+   keeps its own layout on top of it, so the shared header and the document
+   title stay where the host expects them. */
+body > header[data-app-toolbar] {
+  position: relative;
+  z-index: 40;
+  background: var(--app-toolbar-bg, #17191d);
+}
+
+body > header[data-app-toolbar] .title {
+  font: inherit;
+}
+
+[data-app-content] {
+  position: relative;
+  z-index: 1;
+}
+
+[data-app-content] > #editor,
+[data-app-content] > #library {
+  height: 100%;
+}
+
+/* The studio fills the editor area; its own top bar sits below the plugin
+   toolbar, so the shared header never covers it. */
+#editor #app {
+  position: absolute;
+  inset: 0;
+}

@@ -76,7 +76,7 @@ function contextUpdate(value: Record<string, unknown> | null) {
 export function registerLiveTools(
   app: App,
   options: {
-    kind: 'univer' | 'perspective';
+    kind: 'univer' | 'perspective' | 'studio3d';
     applySchema: z.ZodObject;
     querySchema?: z.ZodObject;
     inspectSchema?: z.ZodObject;
@@ -90,7 +90,8 @@ export function registerLiveTools(
     syncContext?(value: Record<string, unknown> | null, unchanged: () => boolean, signal?: AbortSignal): Promise<void>;
   },
 ) {
-  const prefix = options.kind === 'univer' ? 'spreadsheet' : 'analysis';
+  const prefix =
+    options.kind === 'univer' ? 'spreadsheet' : options.kind === 'studio3d' ? 'studio' : 'analysis';
   const profile = createLiveEditorProfile(prefix, {
     query: Boolean(options.querySchema), inspect: Boolean(options.inspectSchema), save: Boolean(options.save),
   });

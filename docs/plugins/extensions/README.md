@@ -9,6 +9,7 @@
 | [ECharts](echarts/README.md) | `echarts-app` | `echarts` | 0.1.0 | 交互式图表，支持类型切换、主题切换与 PNG/SVG 导出 |
 | [Excalidraw](excalidraw/README.md) | `excalidraw-app` | `excalidraw` | 0.1.0 | 可编辑离线白板草图，支持保存回写与 PNG/SVG 导出 |
 | [Blender](blender/README.md) | `blender-app` | `blender` | 0.1.0 | 读取并受控修改本机已打开的 Blender 场景，附带场景预览界面 |
+| [3D Studio](studio3d/README.md) | `studio3d-app` | `studio3d` | 0.1.0 | 离线 3D 工作室：建模、修改器、材质节点、动画与渲染，保存到本地文档库 |
 
 ## 能力对比
 
@@ -45,6 +46,7 @@ Blender 扩展的适用范围与上面两款不同：它驱动用户本机已打
 | ECharts     | `plugins/extensions/echarts/`     | `dist/plugins/extensions/echarts/`              |
 | Excalidraw  | `plugins/extensions/excalidraw/`  | `dist/plugins/extensions/excalidraw/`           |
 | Blender     | `plugins/extensions/blender/`     | `dist/plugins/extensions/blender/`              |
+| 3D Studio   | `plugins/extensions/studio3d/`   | `dist/plugins/extensions/studio3d/`            |
 
 压缩包与 `SHA256SUMS` 位于 `dist/archives/extensions/`，版本来自插件包信息。
 安装方式见[安装与使用](../../guides/install-and-use.md)，交付流程见[构建与交付](../../development/delivery.md)。全部类型见[插件分类与列表](../README.md)。

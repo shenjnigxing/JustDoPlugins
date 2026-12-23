@@ -9,6 +9,9 @@ export const MAX_DOCUMENT_BYTES = 64 * 1024 * 1024;
 // A 3 MiB chunk uses 4 MiB in Base64, leaving room for the MCP envelope.
 export const DOCUMENT_CHUNK_BYTES = 3 * 1024 * 1024;
 export const MAX_SPREADSHEET_BYTES = MAX_DOCUMENT_BYTES;
+// A 3D project is stored as base64 inside the document library, so the
+// encoded payload stays well below the document size limit.
+export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 export const UNIVER_WORKBOOK_APP_VERSION = '1.6.3';
 export const MAX_ROWS = 5000;
 export const MAX_COLUMNS = 100;
@@ -28,7 +31,7 @@ export const revisionSchema = z.number().int().positive();
 export const rowsSchema = z.array(z.record(z.string().min(1).max(120), scalar)).max(MAX_ROWS);
 export const matrixSchema = z.array(z.array(scalar).max(MAX_COLUMNS)).max(MAX_ROWS);
 export type Scalar = z.infer<typeof scalar>;
-export type Kind = 'univer' | 'perspective';
+export type Kind = 'univer' | 'perspective' | 'studio3d';
 export interface AppDocument {
   id: string;
   kind: Kind;
@@ -64,6 +67,20 @@ export function validateData(kind: Kind, data: unknown): Record<string, unknown>
         `Document exceeds ${maxBytes / 1024 / 1024} MiB after normalization. Split it into smaller documents.`,
       );
     return normalized;
+  }
+  if (kind === 'studio3d') {
+    const project = z
+      .object({
+        format: z.literal('everything-3d-project'),
+        version: z.literal(1),
+        bytes: z.string().max(Math.ceil(MAX_PROJECT_BYTES / 3) * 4),
+        summary: z.string().max(8192).optional(),
+      })
+      .strict()
+      .parse(record);
+    if (project.bytes.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(project.bytes))
+      throw new Error('Invalid 3D project encoding.');
+    return project;
   }
   const workbook = z
     .object({

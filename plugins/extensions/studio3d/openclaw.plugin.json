@@ -1,0 +1,45 @@
+{
+  "id": "studio3d-app",
+  "name": "3D Studio",
+  "version": "0.1.0",
+  "description": "Create, edit, save and export 3D scenes with a complete offline modeling, animation and rendering workspace.",
+  "enabledByDefault": false,
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "gatewayMethodDispatch": [
+      "authenticated-request"
+    ]
+  },
+  "categories": [
+    "productivity"
+  ],
+  "skills": [
+    "./skills"
+  ],
+  "mcpServers": {
+    "studio3d": {
+      "command": "node",
+      "args": [
+        "./dist/server.cjs"
+      ],
+      "env": {
+        "PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "dataDirectory": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "pattern": "^(?:[A-Za-z]:[\\\\/]|/|\\\\\\\\)",
+        "description": "Absolute persistent directory supplied by the host plugin data SDK."
+      }
+    }
+  }
+}

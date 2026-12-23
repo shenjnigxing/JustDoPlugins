@@ -8,10 +8,15 @@ import { chromium } from 'playwright';
 import { build } from 'esbuild';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import ExcelJS from 'exceljs';
 import { spreadsheetFixture } from './xlsx-fixture.mjs';
 import { verifyLiveApp } from './live-app-checks.mjs';
 import { listenLoopback } from './loopback-host.mjs';
+
+/**
+ * ExcelJS is only needed by the spreadsheet modes and is not a repository
+ * dependency, so it is loaded when one of them runs.
+ */
+const exceljs = async () => (await import('exceljs')).default;
 
 async function setSharedHeader(page, editor, left) {
   await page.evaluate(left => {
@@ -62,7 +67,7 @@ await mkdir(join(reports, 'screenshots'), { recursive: true });
 try {
   const modes = [
     'univer', 'perspective', 'univer-file', 'univer-write', 'perspective-file',
-    'perspective-graph-file', 'perspective-json-file', 'univer-history',
+    'perspective-graph-file', 'perspective-json-file', 'univer-history', 'studio3d',
   ];
   if (process.argv[2] && !modes.includes(process.argv[2])) throw new Error('Unknown UI test mode');
   for (const mode of process.argv[2] ? [process.argv[2]] : modes) {
@@ -124,7 +129,9 @@ try {
         ? { name: 'preview_file', arguments: { file: { name: openedFileName, resourceUri: fileUri } } }
         : chunkedFile
           ? { name: 'open_editor', arguments: {} }
-          : name === 'univer'
+          : name === 'studio3d'
+            ? { name: 'new_document', arguments: { title: '3D 场景' } }
+            : name === 'univer'
             ? {
                 name: 'create_spreadsheet',
                 arguments: {
@@ -320,7 +327,7 @@ try {
         await editor.getByRole('button', { name: '导出 XLSX', exact: true }).click();
         await page.waitForFunction(() => globalThis.download);
         const download = await page.evaluate(() => globalThis.download);
-        const exported = new ExcelJS.Workbook();
+        const exported = new (await exceljs()).Workbook();
         await exported.xlsx.load(Buffer.from(download.contents[0].resource.blob, 'base64'));
         assert.equal(exported.getWorksheet('项目预算').getCell('C2').value, 80000,
           'The snapshot must preserve the creation value and reject keyboard edits');
@@ -674,7 +681,7 @@ try {
         await editor.locator('[data-app-toolbar] #status').filter({ hasText: '已保存' }).waitFor();
         await editor.locator('.title:not(:disabled)').waitFor();
         assert.equal(sourceWrites.length, 2);
-        const saved = new ExcelJS.Workbook();
+        const saved = new (await exceljs()).Workbook();
         await saved.xlsx.load(sourceBytes);
         assert.equal(
           saved.getWorksheet('部门预算').getCell('C3').value,
@@ -774,7 +781,7 @@ try {
         await editor.getByRole('button', { name: '导出 XLSX', exact: true }).click();
         await page.waitForFunction(() => globalThis.download);
         const download = await page.evaluate(() => globalThis.download);
-        const exported = new ExcelJS.Workbook();
+        const exported = new (await exceljs()).Workbook();
         await exported.xlsx.load(Buffer.from(download.contents[0].resource.blob, 'base64'));
         assert.equal(exported.worksheets.length, 2);
         assert.equal(
@@ -881,6 +888,105 @@ try {
         );
         console.log(
           'univer: real XLSX read-only fallback, reload, import/export passed; no public requests',
+        );
+        continue;
+      }
+      if (name === 'studio3d') {
+        // The studio is a real application inside the App: it boots its own
+        // viewport, workspaces and editors and never asks for the network.
+        await editor.locator('#editor:not([hidden]) .shell').waitFor({ timeout: 90000 });
+        await editor.locator('.shell .topbar').waitFor();
+        await editor.locator('.shell .screen-wrap').waitFor();
+        await editor.locator('.shell .statusbar').waitFor();
+        const viewport = editor.locator('.shell canvas');
+        await viewport.first().waitFor({ timeout: 60000 });
+        const canvasBox = await viewport.first().boundingBox();
+        assert.ok(
+          canvasBox && canvasBox.width > 200 && canvasBox.height > 150,
+          'The 3D viewport must be visible: ' + JSON.stringify(canvasBox),
+        );
+
+        const appTool = (tool, args = {}) =>
+          page.evaluate(params => globalThis.bridge.callTool(params), { name: tool, arguments: args });
+
+        const scene = await appTool('studio_get_scene');
+        assert.ok(!scene.isError, JSON.stringify(scene));
+        assert.match(scene.structuredContent.scene, /"Cube/);
+        assert.match(scene.structuredContent.scene, /"Camera/);
+
+        // Modelling runs through the studio's own scripting API.
+        const modelled = await appTool('studio_run_script', {
+          code: "bpy.ops.mesh.primitive_cube_add();\nbpy.context.active_object.name = 'Studio3D Cube';",
+          description: 'Add a cube',
+        });
+        assert.ok(!modelled.isError, JSON.stringify(modelled));
+        const afterModel = await appTool('studio_get_scene');
+        assert.match(afterModel.structuredContent.scene, /"Studio3D Cube"/);
+
+        // Saving stores the project in the shared document library.
+        await editor.getByRole('button', { name: '保存', exact: true }).click();
+        await editor
+          .locator('[data-app-toolbar] #status')
+          .filter({ hasText: '已保存' })
+          .waitFor({ timeout: 60000 });
+        const saved = await client.callTool({
+          name: 'read_document',
+          arguments: { id: initial.structuredContent.id },
+        });
+        const project = Buffer.from(saved.structuredContent.data.bytes, 'base64');
+        assert.ok(project.length > 100, 'The saved project must carry the studio document');
+        assert.equal(project.subarray(0, 3).toString('latin1'), 'P3D');
+
+        // Export writes a real glTF through the App download channel.
+        const format = editor.locator('[data-export-format]');
+        await format.waitFor();
+        await format.selectOption('gltf');
+        await editor.getByRole('button', { name: /导出 GLTF/ }).click();
+        await page.waitForFunction(() => globalThis.download);
+        const download = await page.evaluate(() => globalThis.download);
+        const exported = Buffer.from(download.contents[0].resource.blob, 'base64');
+        assert.equal(exported.subarray(0, 4).toString('latin1'), 'glTF');
+        const gltf = JSON.parse(exported.subarray(20, 20 + exported.readUInt32LE(12)).toString('utf8'));
+        assert.equal(gltf.asset.version, '2.0');
+        assert.ok(
+          gltf.meshes.length >= 2,
+          'The exported glTF must contain the modelled meshes: ' + gltf.meshes.length,
+        );
+
+        // Reopening the project restores the same scene.
+        await editor.getByRole('button', { name: '文档', exact: true }).click();
+        await editor.locator('#library .document').first().waitFor();
+        await editor
+          .locator('#library .document')
+          .getByText('3D 场景', { exact: true })
+          .click();
+        await editor.locator('#editor:not([hidden]) .shell').waitFor({ timeout: 60000 });
+        const restored = await appTool('studio_get_scene');
+        assert.ok(!restored.isError, JSON.stringify(restored));
+        assert.match(
+          restored.structuredContent.scene,
+          /"Studio3D Cube"/,
+          'The restored project must hold the modelled object',
+        );
+        assert.deepEqual(errors, []);
+        await page.screenshot({ path: join(reports, 'screenshots', 'studio3d.png') });
+        await writeFile(
+          join(reports, 'studio3d-ui-proof.json'),
+          JSON.stringify(
+            {
+              viewport: canvasBox,
+              projectBytes: project.length,
+              exportedMeshes: gltf.meshes.length,
+              restored: true,
+              requests,
+              errors,
+            },
+            null,
+            2,
+          ),
+        );
+        console.log(
+          'studio3d: studio booted, modelled, saved, exported and restored; no public requests',
         );
         continue;
       }
