@@ -7,6 +7,14 @@ body > header[data-app-toolbar] {
   background: var(--app-toolbar-bg, #17191d);
 }
 
+/* The shared header owns the row height and the horizontal insets. The plugin
+   chrome must not add vertical padding to it, so this rule also has to outrank
+   the shared `body > header` padding, which the bundle emits after this file. */
+:root[data-shared-header] body > header[data-app-toolbar] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 body > header[data-app-toolbar] .title {
   font: inherit;
 }
