@@ -72,7 +72,7 @@ async function exportFile(format: 'png' | 'svg') {
   if (!spec) return;
   try {
     const option = buildChartOption(spec, theme, showLegend);
-    let resource: { mimeType: string; blob?: string; text?: string };
+    let resource: { mimeType: string; blob: string } | { mimeType: string; text: string };
     if (format === 'png') {
       const dataUrl = chart?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: theme === 'dark' ? '#1f2329' : '#fff' });
       const match = dataUrl?.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
@@ -97,14 +97,13 @@ async function exportFile(format: 'png' | 'svg') {
       resource = { mimeType: 'image/svg+xml', text: svg };
     }
     const safeName = (spec.title || 'chart').replace(/[\\/:*?"<>|]/g, '_').trim() || 'chart';
+    const fileResource = 'blob' in resource
+      ? { mimeType: resource.mimeType, blob: resource.blob }
+      : { mimeType: resource.mimeType, text: resource.text };
     const result = await app.downloadFile({
       contents: [{
         type: 'resource',
-        resource: {
-          uri: `file:///${encodeURIComponent(safeName)}.${format}`,
-          mimeType: resource.mimeType,
-          ...(resource.blob ? { blob: resource.blob } : { text: resource.text }),
-        },
+        resource: { uri: `file:///${encodeURIComponent(safeName)}.${format}`, ...fileResource },
       }],
     });
     const { canceled } = (result._meta ?? {}) as { canceled?: unknown };
