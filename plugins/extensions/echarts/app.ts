@@ -22,7 +22,7 @@ root.innerHTML = `
       <button data-action="table" type="button">数据</button>
       <button data-action="png" type="button">PNG</button>
       <button data-action="svg" type="button">SVG</button>
-      <button data-action="save" type="button">保存修改</button>
+      <button data-action="save" type="button" aria-label="Save" title="Save"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8l2.5 2.5v8a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3A.5.5 0 0 1 3 2.5Z M5 2.5V6h6V2.5 M5 13.5V9h6v4.5"/></svg></button>\n      <button data-action="saveCopy" type="button" aria-label="Save copy" title="Save copy"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.2"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg></button>
     </div>
     <output id="status" role="status">等待图表数据</output>
   </header>
@@ -102,10 +102,10 @@ root.addEventListener('click', event => {
   if (action === 'legend') { showLegend = !showLegend; render(); }
   if (action === 'table') { showTable = !showTable; render(); }
   if (action === 'png' || action === 'svg') exportFile(action);
-  if (action === 'save') void save();
+  if (action === 'save') void save();\n  if (action === 'saveCopy') void saveCopy();
 });
 title.addEventListener('input', () => { if (spec) { spec = { ...spec, title: title.value }; render(); status('有未保存的修改'); } });
-async function save() {
+async function saveCopy() {\n  if (!spec) return;\n  try {\n    const result = await app.callServerTool({ name: 'create_chart', arguments: spec });\n    if (result.isError) throw new Error('另存副本失败');\n    const created = result.structuredContent as { chartId?: string };\n    if (typeof created?.chartId !== 'string') throw new Error('未收到新图表编号');\n    chartId = created.chartId;\n    status('已另存为新图表');\n  } catch (error) { status(error instanceof Error ? error.message : '另存副本失败'); }\n}\nasync function save() {
   if (!spec || !chartId) return;
   try {
     const result = await app.callServerTool({ name: 'update_chart', arguments: { chartId, title: spec.title, chartType: spec.chartType } });
