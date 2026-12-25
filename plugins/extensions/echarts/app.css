@@ -9,10 +9,10 @@ body { background:var(--surface);color:var(--text);font:13px system-ui,-apple-sy
 button { flex:0 0 auto;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;padding:5px 8px;cursor:pointer;white-space:nowrap; }
 button:hover,button:focus-visible { border-color:var(--accent);outline-color:var(--accent); }
 button.active { background:var(--accent);border-color:var(--accent);color:white; }
-#status { margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text); }
+#status { margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text); }\n[data-app-toolbar] button[data-action='save'],[data-app-toolbar] button[data-action='saveCopy'] { background:transparent;border-color:transparent;padding:4px; }\n[data-app-toolbar] button svg { display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round; }
 #chart { flex:1 1 auto;min-height:0;width:100%; }
 #table-wrap { max-height:190px;overflow:auto;border-top:1px solid var(--border);background:var(--surface); }
 table { width:100%;border-collapse:collapse; } th,td { padding:5px 9px;border-bottom:1px solid var(--border);text-align:right; } th:first-child,td:first-child { text-align:left; } th { position:sticky;top:0;background:var(--muted); }
 :root[data-shared-header] [data-app-title],:root[data-shared-header] #status { display:none; }
 @media(max-width:760px) { .toolbar { gap:4px; } button { padding:4px 5px; } [data-app-title] { width:95px; } }
-@media(max-width:560px) { .actions button[data-action='legend'],.actions button[data-action='table'],.actions button[data-action='svg'] { display:none; } .types button:not(.active) { display:none; } }
+@media(max-width:560px) { .actions button[data-action='legend'],.actions button[data-action='table'],.actions button[data-action='svg'],.actions button[data-action='theme'],.actions button[data-action='png'] { display:none; } .types button:not(.active) { display:none; } }
