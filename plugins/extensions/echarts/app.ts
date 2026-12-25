@@ -20,7 +20,7 @@ const STRINGS = {
     unsaved: '有未保存的修改', saved: '已保存修改', copySaved: '已另存为新图表',
     copyFailed: '另存副本失败', missingChartId: '未收到新图表编号', saveFailed: '保存失败',
     exportFailed: '导出失败', exportCanceled: '已取消导出', exported: '已导出 {format}',
-    typeSwitchFailed: '无法切换到所选图表类型', connectionFailed: '应用连接失败',
+    typeSwitchFailed: '无法切换到所选图表类型', connectionFailed: '应用连接失败', renderFailed: '图表导出渲染失败',
   },
   en: {
     types: { bar: 'Bar', line: 'Line', area: 'Area', pie: 'Pie', scatter: 'Scatter' },
@@ -29,13 +29,13 @@ const STRINGS = {
     unsaved: 'Unsaved changes', saved: 'Changes saved', copySaved: 'Saved as a new chart',
     copyFailed: 'Could not save a copy', missingChartId: 'The server did not return a chart ID', saveFailed: 'Could not save changes',
     exportFailed: 'Export failed', exportCanceled: 'Export canceled', exported: 'Exported {format}',
-    typeSwitchFailed: 'The selected chart type is not compatible with this data', connectionFailed: 'App connection failed',
+    typeSwitchFailed: 'The selected chart type is not compatible with this data', connectionFailed: 'App connection failed', renderFailed: 'Could not render the chart export',
   },
 } as const;
 type Locale = keyof typeof STRINGS;
 let locale: Locale = 'zh';
 let themeOverride = false;
-const t = (key: keyof typeof STRINGS.zh) => STRINGS[locale][key];
+const t = (key: Exclude<keyof typeof STRINGS.zh, 'types'>) => STRINGS[locale][key];
 const root = document.createElement('main');
 root.id = 'echarts-app';
 root.innerHTML = `
@@ -118,7 +118,7 @@ async function exportFile(format: 'png' | 'svg') {
     if (format === 'png') {
       const dataUrl = chart?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: theme === 'dark' ? '#1f2329' : '#fff' });
       const match = dataUrl?.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
-      if (!match) throw new Error('PNG renderer did not produce an image.');
+      if (!match) throw new Error(t('renderFailed'));
       resource = { mimeType: 'image/png', blob: match[1] };
     } else {
       const host = document.createElement('div');
@@ -129,7 +129,7 @@ async function exportFile(format: 'png' | 'svg') {
         svgChart = echarts.init(host, undefined, { renderer: 'svg', width: 1200, height: 700 });
         svgChart.setOption(option as never, true);
         const element = host.querySelector('svg');
-        if (!element) throw new Error('SVG renderer did not produce an image.');
+        if (!element) throw new Error(t('renderFailed'));
         svg = new XMLSerializer().serializeToString(element);
       } finally {
         svgChart?.dispose();
@@ -171,7 +171,7 @@ root.addEventListener('click', event => {
   if (action === 'save') void save();
   if (action === 'saveCopy') void saveCopy();
 });
-title.addEventListener('input', () => { if (spec) { spec = { ...spec, title: title.value }; render(); status('有未保存的修改'); } });
+title.addEventListener('input', () => { if (spec) { spec = { ...spec, title: title.value }; render(); status(t('unsaved')); } });
 async function saveCopy() {
   if (!spec) return;
   try {
