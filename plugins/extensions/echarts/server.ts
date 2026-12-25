@@ -23,7 +23,7 @@ let ui: Awaited<ReturnType<typeof createAppUiResource>> | undefined;
 let closed = false;
 
 function loadStore(directory: string) {
-  durable = new SqliteRecordStore<ChartSpec>(join(directory, 'charts.sqlite'), 'echarts');
+  durable = new SqliteRecordStore<ChartSpec>(join(directory, 'echarts-v2.sqlite'), 'echarts-v2');
   for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));
 }
 function save(id: string, chart: ChartSpec) {
