@@ -35,6 +35,10 @@ export async function verifyAppContract(page, frame) {
         shared: document.documentElement.hasAttribute('data-shared-header'),
         height: toolbar.getBoundingClientRect().height,
         titleVisible: getComputedStyle(title).display !== 'none',
+        statusVisible: (() => {
+          const status = toolbar.querySelector('[role="status"]');
+          return !status || getComputedStyle(status).display !== 'none';
+        })(),
         left: parseFloat(style.paddingLeft),
         right: parseFloat(style.paddingRight),
         x: rect.x,
@@ -74,6 +78,7 @@ export async function verifyAppContract(page, frame) {
       state.shared && !state.titleVisible,
       'App must apply the shared layout and hide its duplicate title',
     );
+    assert.ok(state.statusVisible, 'Important live status messages must remain visible in shared-header mode');
     assert.equal(state.height, layout.height, 'Shared toolbar must occupy exactly one row');
     assert.equal(state.left, layout.left);
     assert.equal(state.right, layout.right);
