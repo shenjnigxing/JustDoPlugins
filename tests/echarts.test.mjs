@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildChartOption, convertChartType, normalizeChartInput } from '../plugins/extensions/echarts/chart-spec.ts';
-
+import { SqliteChartStore } from '../plugins/extensions/echarts/chart-store.ts';
 const base = { title: '月度销售', chartType: 'bar', categories: ['一月', '二月'], series: [{ name: '线上', data: [10, 20] }] };
 
 test('normalizes valid category chart input', () => {
@@ -41,10 +44,6 @@ test('converts scatter points back only when X coordinates align', () => {
   ] }), 'line'));
 });
 
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { SqliteChartStore } from '../plugins/extensions/echarts/chart-store.ts';
 
 test('persists chart records in stable creation order and isolates namespaces', () => {
   const directory = mkdtempSync(join(tmpdir(), 'echarts-store-'));

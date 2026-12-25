@@ -50,7 +50,7 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 - `server.ts` 负责 MCP 工具、资源、参数校验和 SQLite 记录。
 - `app.ts` 负责图表交互、主题、导出与共享标题栏协商。
 - `chart-spec.ts` 是前后端共用的纯数据契约与 option 构造模块。
-- `shared/assets.ts` 提供带完整性校验的离线 App 资源服务；`shared/data-directory.ts` 与 `shared/record-store.ts` 提供受管数据目录和轻量持久化。
+- `shared/assets.ts` 提供带完整性校验的离线 App 资源服务；`shared/data-directory.ts` 提供受管数据目录；插件内 `chart-store.ts` 使用 Node SQLite 实现独立命名空间的记录持久化。
 
 图表规格保存在 `echarts-v2.sqlite`（独立命名空间 `echarts-v2`），不会读取旧版插件的 `charts.sqlite` 记录。最多保留 64 张图表；达到上限时淘汰最早记录。对话历史由宿主管理，插件不复制聊天记录或模型执行状态。
 
