@@ -54,9 +54,9 @@ function update(input: unknown) {
   save(value.chartId, next);
   return { chartId: value.chartId, chart: next, summary: describeChart(next) };
 }
-function tool(name: string, description: string, properties: Record<string, unknown>, required: string[], view = false) {
+function tool(name: string, description: string, properties: Record<string, unknown>, required: string[], view = false, destructive = false) {
   return { name, description, inputSchema: { type: 'object', properties, required, additionalProperties: false },
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: destructive, openWorldHint: false },
     _meta: { ui: { resourceUri: URI, ...(view ? { visibility: ['app'] } : {}) } }, icons };
 }
 async function main() {
@@ -84,7 +84,7 @@ async function main() {
     tool('update_chart', 'Apply the chart title or type changed in the chart view to its saved chart.', {
       chartId: { type: 'string' }, title: { type: 'string', maxLength: 160 },
       chartType: { type: 'string', enum: ['bar','line','area','pie','scatter'] },
-    }, ['chartId'], true),
+    }, ['chartId'], true, true),
     { name: 'read_chart', title: 'Read chart', description: 'Read the latest saved chart specification by chartId.',
       inputSchema: { type: 'object', properties: { chartId: { type: 'string' } }, required: ['chartId'], additionalProperties: false },
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }, icons },
