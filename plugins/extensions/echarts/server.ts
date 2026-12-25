@@ -24,7 +24,7 @@ let closed = false;
 
 function loadStore(directory: string) {
   durable = new SqliteRecordStore<ChartSpec>(join(directory, 'echarts-v2.sqlite'), 'echarts-v2');
-  for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));
+  for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));\n  while (store.size > MAX_CHARTS) {\n    const oldest = store.keys().next().value;\n    if (!oldest) break;\n    durable.delete(oldest);\n    store.delete(oldest);\n  }
 }
 function save(id: string, chart: ChartSpec) {
   store.set(id, chart);
@@ -34,7 +34,7 @@ function create(input: unknown) {
   const chart = normalizeChartInput(input);
   if (store.size >= MAX_CHARTS) {
     const oldest = store.keys().next().value;
-    if (oldest) { store.delete(oldest); durable?.delete(oldest); }
+    if (oldest) { durable?.delete(oldest); store.delete(oldest); }
   }
   const chartId = randomUUID();
   save(chartId, chart);
