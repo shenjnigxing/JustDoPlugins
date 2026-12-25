@@ -174,6 +174,11 @@ for (const name of apps) {
 
               await fixture.frame.locator('[data-action="rename"]').click();
               await fixture.frame.locator('#rename-dialog').waitFor({ state: 'visible' });
+              await fixture.frame.locator('#rename-input').fill('');
+              await fixture.frame.locator('#rename-dialog button[value="cancel"]').click();
+              await fixture.frame.locator('#rename-dialog').waitFor({ state: 'hidden' });
+              assert.equal(await fixture.frame.locator('[data-app-title]').inputValue(), 'Revenue by quarter');
+              await fixture.frame.locator('[data-action="rename"]').click();
               await fixture.frame.locator('#rename-input').fill('Revenue revised');
               await fixture.frame.locator('#rename-dialog button[value="save"]').click();
               assert.equal(await fixture.frame.locator('[data-app-title]').inputValue(), 'Revenue revised');

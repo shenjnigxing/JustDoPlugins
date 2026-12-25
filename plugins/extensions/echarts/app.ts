@@ -62,7 +62,7 @@ root.innerHTML = `
       <label for="rename-input">Chart title</label>
       <input id="rename-input" maxlength="160" required>
       <div class="dialog-actions">
-        <button type="submit" value="cancel">Cancel</button>
+        <button type="submit" value="cancel" formnovalidate>Cancel</button>
         <button type="submit" value="save">Apply</button>
       </div>
     </form>
