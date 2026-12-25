@@ -87,6 +87,7 @@ function localize() {
     if (button) button.textContent = label;
   }
   title.setAttribute('aria-label', t('title'));
+  if (!spec) status(t('empty'));
 }
 localize();
 function render() {
