@@ -145,6 +145,65 @@ for (const name of apps) {
               assert.equal(await button.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)');
             }
             assert.deepEqual(fixture.errors, []);
+            if (name === 'echarts') {
+              const created = await client.callTool({
+                name: 'create_chart',
+                arguments: {
+                  title: 'Revenue by quarter',
+                  chartType: 'bar',
+                  categories: ['Q1', 'Q2'],
+                  series: [{ name: 'Online', data: [10, 20] }],
+                },
+              });
+              assert.equal(created.isError, undefined);
+              await fixture.page.evaluate(result => globalThis.sendToolResult(result), created);
+              await fixture.frame.locator('#chart canvas').waitFor({ state: 'attached' });
+              await fixture.frame.locator('#status').filter({ hasText: 'Chart loaded' }).waitFor();
+
+              const tableButton = fixture.frame.locator('[data-action="table"]');
+              await tableButton.click();
+              assert.equal(await tableButton.getAttribute('aria-pressed'), 'true');
+              assert.equal(await fixture.frame.locator('#data-table tr').count(), 3);
+              await fixture.frame.locator('[data-type="line"]').click();
+              assert.equal(await fixture.frame.locator('[data-type="line"]').getAttribute('aria-pressed'), 'true');
+              const legendButton = fixture.frame.locator('[data-action="legend"]');
+              await legendButton.click();
+              assert.equal(await legendButton.getAttribute('aria-pressed'), 'false');
+              await fixture.frame.locator('[data-action="theme"]').click();
+              assert.equal(await fixture.frame.locator('body').getAttribute('data-theme'), 'dark');
+
+              await fixture.frame.locator('[data-action="rename"]').click();
+              await fixture.frame.locator('#rename-dialog').waitFor({ state: 'visible' });
+              await fixture.frame.locator('#rename-input').fill('Revenue revised');
+              await fixture.frame.locator('#rename-dialog button[value="save"]').click();
+              assert.equal(await fixture.frame.locator('[data-app-title]').inputValue(), 'Revenue revised');
+              assert.match(await fixture.frame.locator('#status').textContent(), /Unsaved changes/);
+
+              await fixture.frame.locator('[data-action="save"]').click();
+              await fixture.frame.locator('#status').filter({ hasText: 'Changes saved' }).waitFor();
+              await fixture.frame.locator('[data-action="saveCopy"]').click();
+              await fixture.frame.locator('#status').filter({ hasText: 'Saved as a new chart' }).waitFor();
+              const toolCalls = await fixture.page.evaluate(() => globalThis.toolCalls);
+              assert.ok(toolCalls.some(call => call.name === 'update_chart' && call.arguments?.title === 'Revenue revised'));
+              assert.ok(toolCalls.some(call => call.name === 'create_chart'));
+
+              await fixture.frame.locator('[data-action="png"]').click();
+              await fixture.page.waitForFunction(() => globalThis.downloads?.length >= 1);
+              const png = await fixture.page.evaluate(() => globalThis.downloads[0]);
+              assert.equal(png.contents[0].resource.mimeType, 'image/png');
+              assert.match(png.contents[0].resource.blob, /^[A-Za-z0-9+/=]+$/);
+
+              await fixture.frame.locator('[data-action="svg"]').click();
+              await fixture.page.waitForFunction(() => globalThis.downloads?.length >= 2);
+              const svg = await fixture.page.evaluate(() => globalThis.downloads[1]);
+              assert.equal(svg.contents[0].resource.mimeType, 'image/svg+xml');
+              assert.match(svg.contents[0].resource.text, /<svg[\s>]/);
+
+              await fixture.page.evaluate(() => globalThis.updateContext({ locale: 'zh-CN' }));
+              await fixture.frame.locator('[data-type="bar"]').filter({ hasText: '柱状图' }).waitFor();
+              assert.equal(await fixture.frame.locator('[data-action="save"]').getAttribute('aria-label'), '保存');
+              assert.deepEqual(fixture.errors, []);
+            }
           } finally {
             await fixture.close();
           }
