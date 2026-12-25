@@ -16,8 +16,8 @@ const URI = 'ui://echarts/app.html';
 const MIME = 'text/html;profile=mcp-app';
 const MAX_CHARTS = 64;
 const icons = appIcons(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#4c7cf3"/><g fill="#fff"><rect x="6" y="16" width="5" height="10"/><rect x="14" y="9" width="5" height="17"/><rect x="22" y="12" width="5" height="14"/></g></svg>',
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#6f9bff"/><g fill="#10131a"><rect x="6" y="16" width="5" height="10"/><rect x="14" y="9" width="5" height="17"/><rect x="22" y="12" width="5" height="14"/></g></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#4c7cf3"/><g fill="#fff"><rect x="6" y="16" width="5" height="10"/><rect x="14" y="9" width="5" height="17"/><rect x="22" y="12" width="5" height="14"/></g></svg>',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#6f9bff"/><g fill="#10131a"><rect x="6" y="16" width="5" height="10"/><rect x="14" y="9" width="5" height="17"/><rect x="22" y="12" width="5" height="14"/></g></svg>',
 );
 const store = new Map<string, ChartSpec>();
 let durable: SqliteRecordStore<ChartSpec> | undefined;
