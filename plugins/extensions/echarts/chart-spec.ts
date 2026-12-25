@@ -27,7 +27,7 @@ function bool(value: unknown, field: string) {
   return value;
 }
 export function normalizeChartInput(value: unknown): ChartSpec {
-  if (!object(value)) throw new Error('Chart input must be an object.');
+  if (!object(value)) throw new Error('Chart input must be an object.');\n  const allowed = new Set(['title', 'chartType', 'categories', 'series', 'unit', 'note', 'horizontal', 'stacked', 'smooth']);\n  if (Object.keys(value).some(key => !allowed.has(key))) throw new Error('Chart input contains unsupported fields.');
   const chartType = value.chartType === undefined ? 'bar' : value.chartType;
   if (typeof chartType !== 'string' || !CHART_TYPES.includes(chartType as ChartType))
     throw new Error(`chartType must be one of ${CHART_TYPES.join(', ')}.`);
@@ -47,7 +47,7 @@ export function normalizeChartInput(value: unknown): ChartSpec {
   const series = value.series.map((entry, i): ChartSeries => {
     if (!object(entry)) throw new Error(`series[${i}] must be an object.`);
     const name = text(entry.name, `series[${i}].name`, LIMITS.label)!;
-    if (!Array.isArray(entry.data)) throw new Error(`series[${i}].data must be an array.`);
+    if (Object.keys(entry).some(key => !['name', 'data'].includes(key))) throw new Error(`series[${i}] contains unsupported fields.`);\n    if (!Array.isArray(entry.data) || entry.data.length === 0) throw new Error(`series[${i}].data must be a non-empty array.`);
     count += entry.data.length;
     if (count > LIMITS.points) throw new Error(`Chart data exceeds ${LIMITS.points} points.`);
     if (scatter) {
@@ -115,7 +115,7 @@ export function buildChartOption(spec: ChartSpec, theme: 'light' | 'dark' = 'lig
   const option: Record<string, unknown> = {
     backgroundColor: background, color: palette, animationDuration: 250,
     textStyle: { color: foreground, fontFamily: 'system-ui, sans-serif' },
-    title: { text: spec.title, left: 'center', top: 8, textStyle: { color: foreground, fontSize: 15 } },
+    title: { text: spec.title, subtext: spec.note, left: 'center', top: 8, textStyle: { color: foreground, fontSize: 15 }, subtextStyle: { color: foreground } },
     tooltip: { trigger: spec.chartType === 'scatter' ? 'item' : 'axis', confine: true },
     legend: { show: showLegend && spec.series.length > 1, top: 34, textStyle: { color: foreground } },
   };
