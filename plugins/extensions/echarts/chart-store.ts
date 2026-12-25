@@ -32,7 +32,7 @@ export class SqliteChartStore<T> {
     const rows = this.db.prepare(
       'SELECT id, data FROM chart_records WHERE namespace = ? ORDER BY sequence ASC',
     ).all(this.namespace);
-    return rows.map(row => [String(row.id), JSON.parse(String(row.data)) as T]);
+    return rows.map(row => [String(row.id), JSON.parse(String(row.data)) as T] as [string, T]);
   }
 
   set(id: string, value: T) {
