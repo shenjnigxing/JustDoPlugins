@@ -16,6 +16,7 @@ const STRINGS = {
   zh: {
     types: { bar: '柱状图', line: '折线图', area: '面积图', pie: '饼图', scatter: '散点图' },
     themeDark: '深色', themeLight: '浅色', legend: '图例', table: '数据', title: '图表标题',
+    rename: '重命名', renameHeading: '重命名图表', cancel: '取消', apply: '确定',
     category: '分类', series: '系列', x: 'X', y: 'Y', empty: '等待图表数据', loaded: '图表已加载',
     unsaved: '有未保存的修改', saved: '已保存修改', copySaved: '已另存为新图表',
     copyFailed: '另存副本失败', missingChartId: '未收到新图表编号', saveFailed: '保存失败',
@@ -25,6 +26,7 @@ const STRINGS = {
   en: {
     types: { bar: 'Bar', line: 'Line', area: 'Area', pie: 'Pie', scatter: 'Scatter' },
     themeDark: 'Dark', themeLight: 'Light', legend: 'Legend', table: 'Data', title: 'Chart title',
+    rename: 'Rename', renameHeading: 'Rename chart', cancel: 'Cancel', apply: 'Apply',
     category: 'Category', series: 'Series', x: 'X', y: 'Y', empty: 'Waiting for chart data', loaded: 'Chart loaded',
     unsaved: 'Unsaved changes', saved: 'Changes saved', copySaved: 'Saved as a new chart',
     copyFailed: 'Could not save a copy', missingChartId: 'The server did not return a chart ID', saveFailed: 'Could not save changes',
@@ -43,16 +45,28 @@ root.innerHTML = `
     <input data-app-title aria-label="Chart title" maxlength="160">
     <nav class="types" aria-label="Chart type"></nav>
     <div class="actions">
-      <button data-action="theme" type="button">深色</button>
-      <button data-action="legend" type="button">图例</button>
-      <button data-action="table" type="button">数据</button>
+      <button data-action="theme" type="button" aria-pressed="false">深色</button>
+      <button data-action="legend" type="button" aria-pressed="true">图例</button>
+      <button data-action="table" type="button" aria-pressed="false">数据</button>
       <button data-action="png" type="button">PNG</button>
       <button data-action="svg" type="button">SVG</button>
+      <button data-action="rename" type="button" aria-label="Rename" title="Rename"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10.8 2.2 3 3-8.6 8.6-3.5.5.5-3.5 8.6-8.6ZM9.4 3.6l3 3"/></svg></button>
       <button data-action="save" type="button" aria-label="Save" title="Save"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h8l2.5 2.5v8a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3A.5.5 0 0 1 3 2.5Z M5 2.5V6h6V2.5 M5 13.5V9h6v4.5"/></svg></button>
       <button data-action="saveCopy" type="button" aria-label="Save copy" title="Save copy"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.2"/><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5"/></svg></button>
     </div>
     <output id="status" role="status">等待图表数据</output>
   </header>
+  <dialog id="rename-dialog" aria-labelledby="rename-heading">
+    <form method="dialog">
+      <h2 id="rename-heading">Rename chart</h2>
+      <label for="rename-input">Chart title</label>
+      <input id="rename-input" maxlength="160" required>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel">Cancel</button>
+        <button type="submit" value="save">Apply</button>
+      </div>
+    </form>
+  </dialog>
   <section id="chart" data-app-content aria-label="Chart"></section>
   <section id="table-wrap" hidden><table id="data-table"></table></section>`;
 document.body.replaceChildren(root);
@@ -68,6 +82,8 @@ const status = (message: string) => { root.querySelector<HTMLOutputElement>('#st
 const chartHost = root.querySelector<HTMLElement>('#chart')!;
 const types = root.querySelector<HTMLElement>('.types')!;
 const title = root.querySelector<HTMLInputElement>('[data-app-title]')!;
+const renameDialog = root.querySelector<HTMLDialogElement>('#rename-dialog')!;
+const renameInput = root.querySelector<HTMLInputElement>('#rename-input')!;
 const table = root.querySelector<HTMLTableElement>('#data-table')!;
 const tableWrap = root.querySelector<HTMLElement>('#table-wrap')!;
 for (const type of Object.keys(STRINGS.zh.types) as ChartType[]) {
@@ -80,13 +96,23 @@ function localize() {
   }
   const labels: Record<string, string> = {
     theme: theme === 'dark' ? t('themeLight') : t('themeDark'),
-    legend: t('legend'), table: t('table'), png: 'PNG', svg: 'SVG',
+    legend: t('legend'), table: t('table'), rename: t('rename'), png: 'PNG', svg: 'SVG',
   };
   for (const [action, label] of Object.entries(labels)) {
     const button = root.querySelector<HTMLButtonElement>('[data-action="' + action + '"]');
     if (button) button.textContent = label;
   }
   title.setAttribute('aria-label', t('title'));
+  renameInput.setAttribute('aria-label', t('title'));
+  root.querySelector<HTMLElement>('#rename-heading')!.textContent = t('renameHeading');
+  const dialogButtons = renameDialog.querySelectorAll<HTMLButtonElement>('button');
+  dialogButtons[0].textContent = t('cancel');
+  dialogButtons[1].textContent = t('apply');
+  root.querySelector<HTMLButtonElement>('[data-action="rename"]')!.title = t('rename');
+  root.querySelector<HTMLButtonElement>('[data-action="rename"]')!.setAttribute('aria-label', t('rename'));
+  root.querySelector<HTMLButtonElement>('[data-action="theme"]')!.setAttribute('aria-pressed', String(theme === 'dark'));
+  root.querySelector<HTMLButtonElement>('[data-action="legend"]')!.setAttribute('aria-pressed', String(showLegend));
+  root.querySelector<HTMLButtonElement>('[data-action="table"]')!.setAttribute('aria-pressed', String(showTable));
   if (!spec) status(t('empty'));
 }
 localize();
@@ -94,7 +120,8 @@ function render() {
   if (!spec) return;
   chart ??= echarts.init(chartHost, undefined, { renderer: 'canvas' });
   chart.setOption(buildChartOption(spec, theme, showLegend), true);
-  root.querySelectorAll<HTMLButtonElement>('[data-type]').forEach(button => button.classList.toggle('active', button.dataset.type === spec!.chartType));
+  root.querySelectorAll<HTMLButtonElement>('[data-type]').forEach(button => button.classList.toggle('active', button.dataset.type === spec!.chartType);
+    button.setAttribute('aria-pressed', String(button.dataset.type === spec!.chartType));
   tableWrap.hidden = !showTable;
   table.replaceChildren();
   if (showTable) {
@@ -165,12 +192,22 @@ root.addEventListener('click', event => {
     return;
   }
   const action = target.closest<HTMLButtonElement>('[data-action]')?.dataset.action;
+  if (action === 'rename' && spec) { renameInput.value = spec.title; renameDialog.returnValue = ''; renameDialog.showModal(); renameInput.focus(); }
   if (action === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; themeOverride = true; document.body.dataset.theme = theme; localize(); render(); }
   if (action === 'legend') { showLegend = !showLegend; render(); }
   if (action === 'table') { showTable = !showTable; render(); }
   if (action === 'png' || action === 'svg') void exportFile(action);
   if (action === 'save') void save();
   if (action === 'saveCopy') void saveCopy();
+});
+renameDialog.addEventListener('close', () => {
+  if (renameDialog.returnValue !== 'save' || !spec) return;
+  const nextTitle = renameInput.value.trim();
+  if (!nextTitle || nextTitle.length > 160) { status(t('saveFailed')); return; }
+  spec = { ...spec, title: nextTitle };
+  title.value = nextTitle;
+  render();
+  status(t('unsaved'));
 });
 title.addEventListener('input', () => { if (spec) { spec = { ...spec, title: title.value }; render(); status(t('unsaved')); } });
 async function saveCopy() {
