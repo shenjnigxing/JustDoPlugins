@@ -30,7 +30,7 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 
 | 项目 | 限制 |
 | --- | --- |
-| 系列 | 1–8 个 |
+| 图表记录 | 最多 64 张，超过上限时淘汰最早记录 |\n| 系列 | 1–8 个 |
 | 分类 | 1–120 个；散点图不使用分类 |
 | 数值点 | 每张图最多 600 个 |
 | 标题 | 最多 160 字符 |
@@ -41,7 +41,7 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 | 堆叠 | 柱状图、折线图、面积图 |
 | 平滑 | 折线图、面积图 |
 
-输入采用声明式 JSON，不接受 JavaScript、HTML、任意 ECharts option 或外部资源 URL。无效输入明确拒绝，不自动截断或修复数据。
+可选字段包括 `unit`、`note`、`horizontal`、`stacked` 和 `smooth`；它们只改变受控展示配置。输入采用声明式 JSON，不接受 JavaScript、HTML、任意 ECharts option 或外部资源 URL。无效输入明确拒绝，不自动截断或修复数据。
 
 ## 架构与数据
 
