@@ -115,12 +115,13 @@ export function buildChartOption(spec: ChartSpec, theme: 'light' | 'dark' = 'lig
   const axis = dark ? '#3c424a' : '#d8dce1';
   const grid = dark ? '#2a2f36' : '#edeff2';
   const background = dark ? '#1f2329' : '#ffffff';
+  const legendVisible = showLegend && (spec.chartType === 'pie' || spec.series.length > 1);
   const option: Record<string, unknown> = {
     backgroundColor: background, color: palette, animationDuration: 250,
     textStyle: { color: foreground, fontFamily: 'system-ui, sans-serif' },
     title: { text: spec.title, subtext: spec.note, left: 'center', top: 8, textStyle: { color: foreground, fontSize: 15 }, subtextStyle: { color: foreground } },
     tooltip: { trigger: spec.chartType === 'scatter' ? 'item' : 'axis', confine: true },
-    legend: { show: showLegend && spec.series.length > 1, top: 34, textStyle: { color: foreground } },
+    legend: { show: legendVisible, top: 34, textStyle: { color: foreground } },
   };
   if (spec.chartType === 'pie') {
     option.series = [{ type: 'pie', radius: ['38%', '68%'], center: ['50%', '56%'],
