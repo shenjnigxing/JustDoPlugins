@@ -10,7 +10,9 @@ import { appIcons } from '../../../shared/icons';
 import { SqliteRecordStore } from '../../../shared/record-store';
 import { convertChartType, describeChart, normalizeChartInput, type ChartSpec, type ChartType } from './chart-spec';
 
-declare const __APP_VERSION__: string;\n\nconst URI = 'ui://echarts/app.html';
+declare const __APP_VERSION__: string;
+
+const URI = 'ui://echarts/app.html';
 const MIME = 'text/html;profile=mcp-app';
 const MAX_CHARTS = 64;
 const icons = appIcons(
@@ -24,7 +26,13 @@ let closed = false;
 
 function loadStore(directory: string) {
   durable = new SqliteRecordStore<ChartSpec>(join(directory, 'echarts-v2.sqlite'), 'echarts-v2');
-  for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));\n  while (store.size > MAX_CHARTS) {\n    const oldest = store.keys().next().value;\n    if (!oldest) break;\n    durable.delete(oldest);\n    store.delete(oldest);\n  }
+  for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));
+  while (store.size > MAX_CHARTS) {
+    const oldest = store.keys().next().value;
+    if (!oldest) break;
+    durable.delete(oldest);
+    store.delete(oldest);
+  }
 }
 function save(id: string, chart: ChartSpec) {
   store.set(id, chart);
