@@ -74,6 +74,17 @@
 - 已将 ECharts 真实 Chrome 交互纳入 `tests/app-contract.test.mjs`（由 `npm run test:apps` 执行）：图表渲染、图表类型、主题、图例、数据表、重命名、保存、另存及 PNG/SVG 下载；`tests/ui-smoke.mjs` 的独立工作流仍只覆盖 Univer / Perspective。上述浏览器用例尚未实际运行，不能记为通过。
 - 修复提交：`0f29386ba4248737b194d5d750e105c7645bdccb`、`80ca530ed0d9202fa5c2678f1c6c00553da52c3e`。
 
+## ECharts 当前验收状态（2026-12-25）
+
+- 目标分支 `shenjnigxing/JustDoPlugins:dev` 当前 HEAD：`9db57888b5ddbb968c51a006f06ae8f9f8a4b9c3`。
+- 上游架构基准 `liangxhao/JustDoPlugins:dev` 核查 HEAD：`e7083358fc35691f5dec60c4250cb28dd4b3b029`。
+- 目标 `main` 当前 HEAD：`99db4d57cc8c34c28ea3c9b81088bcd191e198ac`；本轮没有对 `main` 执行任何写操作。
+- 相对初始 ECharts 提交 `3d64dc7db94dd8446e499864ea52e4b4c7702c12`，`dev` 增加 15 个提交；变更限于 ECharts 源码/文档、ECharts 测试及 App 契约测试文件。
+- 本轮执行环境没有仓库本地工作树和 Node/npm 命令执行入口，GitHub 连接只用于读取和提交仓库文件。因此以下命令均**未执行**，不能报告通过：`npm ci`、`npm run check`、`npm run build`、`npm test`、`npm run test:apps`、`npm run test:ui`、`npm run pack:apps`。
+- 当前仓库没有 `.github/workflows/` 工作流文件；最终提交的 GitHub combined status 未返回任何 checks。不能以远端 CI 代替本地验证。
+- 真实匹配版本 OpenClaw 宿主中的导入、启停、工具调用、数据目录权限与导出接收均**未验证**。
+- 代码和自动化用例已补齐，但由于上述验证未执行，ECharts 状态保持“实现待验收”，不得标记为完成。
+
 ## 验收记录规则
 
 每个新插件分别记录类型检查、构建、单元/契约测试、真实浏览器功能检查、离线运行资源检查、独立导入目录与归档包内容检查。任何未执行或失败的项目均保持未完成状态。宿主内导入、启停和权限验收如未在匹配版本 OpenClaw 环境执行，必须单独标记为未验收。
