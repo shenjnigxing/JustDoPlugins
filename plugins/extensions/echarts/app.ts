@@ -68,26 +68,51 @@ function render() {
     });
   }
 }
-function exportFile(format: 'png' | 'svg') {
+async function exportFile(format: 'png' | 'svg') {
   if (!spec) return;
-  const option = buildChartOption(spec, theme, showLegend);
-  let url: string;
-  if (format === 'png') url = chart?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: theme === 'dark' ? '#1f2329' : '#fff' }) ?? '';
-  else {
-    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:700px';
-    document.body.append(host);
-    try {
-      svgChart = echarts.init(host, undefined, { renderer: 'svg', width: 1200, height: 700 });
-      svgChart.setOption(option, true);
-      const svg = host.querySelector('svg');
-      if (!svg) throw new Error('SVG renderer did not produce an image.');
-      url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
-    } finally { svgChart?.dispose(); svgChart = undefined; host.remove(); }
+  try {
+    const option = buildChartOption(spec, theme, showLegend);
+    let resource: { mimeType: string; blob?: string; text?: string };
+    if (format === 'png') {
+      const dataUrl = chart?.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: theme === 'dark' ? '#1f2329' : '#fff' });
+      const match = dataUrl?.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) throw new Error('PNG renderer did not produce an image.');
+      resource = { mimeType: 'image/png', blob: match[1] };
+    } else {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:700px';
+      document.body.append(host);
+      let svg: string;
+      try {
+        svgChart = echarts.init(host, undefined, { renderer: 'svg', width: 1200, height: 700 });
+        svgChart.setOption(option as never, true);
+        const element = host.querySelector('svg');
+        if (!element) throw new Error('SVG renderer did not produce an image.');
+        svg = new XMLSerializer().serializeToString(element);
+      } finally {
+        svgChart?.dispose();
+        svgChart = undefined;
+        host.remove();
+      }
+      resource = { mimeType: 'image/svg+xml', text: svg };
+    }
+    const safeName = (spec.title || 'chart').replace(/[\\/:*?"<>|]/g, '_').trim() || 'chart';
+    const result = await app.downloadFile({
+      contents: [{
+        type: 'resource',
+        resource: {
+          uri: `file:///${encodeURIComponent(safeName)}.${format}`,
+          mimeType: resource.mimeType,
+          ...(resource.blob ? { blob: resource.blob } : { text: resource.text }),
+        },
+      }],
+    });
+    const { canceled } = (result._meta ?? {}) as { canceled?: unknown };
+    if (result.isError && canceled !== true) throw new Error('导出失败');
+    status(canceled === true ? '已取消导出' : `已导出 ${format.toUpperCase()}`);
+  } catch (error) {
+    status(error instanceof Error ? error.message : '导出失败');
   }
-  if (!url) { status('导出失败'); return; }
-  const link = document.createElement('a'); link.href = url; link.download = `${(spec.title || 'chart').replace(/[\\/:*?"<>|]/g, '_')}.${format}`; link.click();
-  if (format === 'svg') URL.revokeObjectURL(url);
-  status(`已导出 ${format.toUpperCase()}`);
 }
 root.addEventListener('click', event => {
   const target = event.target as HTMLElement;
@@ -101,7 +126,7 @@ root.addEventListener('click', event => {
   if (action === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; document.body.dataset.theme = theme; render(); }
   if (action === 'legend') { showLegend = !showLegend; render(); }
   if (action === 'table') { showTable = !showTable; render(); }
-  if (action === 'png' || action === 'svg') exportFile(action);
+  if (action === 'png' || action === 'svg') void exportFile(action);
   if (action === 'save') void save();\n  if (action === 'saveCopy') void saveCopy();
 });
 title.addEventListener('input', () => { if (spec) { spec = { ...spec, title: title.value }; render(); status('有未保存的修改'); } });
