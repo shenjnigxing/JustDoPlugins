@@ -12,6 +12,30 @@ declare const __APP_VERSION__: string;
 echarts.use([BarChart, LineChart, PieChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, CanvasRenderer, SVGRenderer]);
 
 const app = createApp({ name: 'ECharts', version: __APP_VERSION__ }, {}, { autoResize: false });
+const STRINGS = {
+  zh: {
+    types: { bar: '柱状图', line: '折线图', area: '面积图', pie: '饼图', scatter: '散点图' },
+    themeDark: '深色', themeLight: '浅色', legend: '图例', table: '数据', title: '图表标题',
+    category: '分类', series: '系列', x: 'X', y: 'Y', empty: '等待图表数据', loaded: '图表已加载',
+    unsaved: '有未保存的修改', saved: '已保存修改', copySaved: '已另存为新图表',
+    copyFailed: '另存副本失败', missingChartId: '未收到新图表编号', saveFailed: '保存失败',
+    exportFailed: '导出失败', exportCanceled: '已取消导出', exported: '已导出 {format}',
+    typeSwitchFailed: '无法切换到所选图表类型', connectionFailed: '应用连接失败',
+  },
+  en: {
+    types: { bar: 'Bar', line: 'Line', area: 'Area', pie: 'Pie', scatter: 'Scatter' },
+    themeDark: 'Dark', themeLight: 'Light', legend: 'Legend', table: 'Data', title: 'Chart title',
+    category: 'Category', series: 'Series', x: 'X', y: 'Y', empty: 'Waiting for chart data', loaded: 'Chart loaded',
+    unsaved: 'Unsaved changes', saved: 'Changes saved', copySaved: 'Saved as a new chart',
+    copyFailed: 'Could not save a copy', missingChartId: 'The server did not return a chart ID', saveFailed: 'Could not save changes',
+    exportFailed: 'Export failed', exportCanceled: 'Export canceled', exported: 'Exported {format}',
+    typeSwitchFailed: 'The selected chart type is not compatible with this data', connectionFailed: 'App connection failed',
+  },
+} as const;
+type Locale = keyof typeof STRINGS;
+let locale: Locale = 'zh';
+let themeOverride = false;
+const t = (key: keyof typeof STRINGS.zh) => STRINGS[locale][key];
 const root = document.createElement('main');
 root.id = 'echarts-app';
 root.innerHTML = `
@@ -35,7 +59,7 @@ document.body.replaceChildren(root);
 
 let spec: ChartSpec | undefined;
 let chartId = '';
-let theme: 'light' | 'dark' = 'light';
+let theme: 'light' | 'dark' = app.getHostContext()?.theme === 'dark' ? 'dark' : 'light';
 let showLegend = true;
 let showTable = false;
 let chart: ReturnType<typeof echarts.init> | undefined;
@@ -46,10 +70,25 @@ const types = root.querySelector<HTMLElement>('.types')!;
 const title = root.querySelector<HTMLInputElement>('[data-app-title]')!;
 const table = root.querySelector<HTMLTableElement>('#data-table')!;
 const tableWrap = root.querySelector<HTMLElement>('#table-wrap')!;
-const labels: Record<ChartType, string> = { bar: '柱状图', line: '折线图', area: '面积图', pie: '饼图', scatter: '散点图' };
-for (const type of Object.keys(labels) as ChartType[]) {
-  const button = document.createElement('button'); button.type = 'button'; button.dataset.type = type; button.textContent = labels[type]; types.append(button);
+for (const type of Object.keys(STRINGS.zh.types) as ChartType[]) {
+  const button = document.createElement('button'); button.type = 'button'; button.dataset.type = type; types.append(button);
 }
+function localize() {
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-type]')) {
+    const type = button.dataset.type as ChartType;
+    button.textContent = STRINGS[locale].types[type];
+  }
+  const labels: Record<string, string> = {
+    theme: theme === 'dark' ? t('themeLight') : t('themeDark'),
+    legend: t('legend'), table: t('table'), png: 'PNG', svg: 'SVG',
+  };
+  for (const [action, label] of Object.entries(labels)) {
+    const button = root.querySelector<HTMLButtonElement>('[data-action="' + action + '"]');
+    if (button) button.textContent = label;
+  }
+  title.setAttribute('aria-label', t('title'));
+}
+localize();
 function render() {
   if (!spec) return;
   chart ??= echarts.init(chartHost, undefined, { renderer: 'canvas' });
@@ -59,7 +98,7 @@ function render() {
   table.replaceChildren();
   if (showTable) {
     const head = table.insertRow();
-    const columns = spec.chartType === 'scatter' ? ['系列','X','Y'] : ['分类', ...spec.series.map(s => s.name)];
+    const columns = spec.chartType === 'scatter' ? [t('series'), t('x'), t('y')] : [t('category'), ...spec.series.map(s => s.name)];
     for (const label of columns) { const th = document.createElement('th'); th.textContent = label; head.append(th); }
     if (spec.chartType === 'scatter') {
       for (const series of spec.series) for (const point of series.data as [number, number][]) {
@@ -110,22 +149,22 @@ async function exportFile(format: 'png' | 'svg') {
       }],
     });
     const { canceled } = (result._meta ?? {}) as { canceled?: unknown };
-    if (result.isError && canceled !== true) throw new Error('导出失败');
-    status(canceled === true ? '已取消导出' : `已导出 ${format.toUpperCase()}`);
+    if (result.isError && canceled !== true) throw new Error(t('exportFailed'));
+    status(canceled === true ? t('exportCanceled') : t('exported').replace('{format}', format.toUpperCase()));
   } catch (error) {
-    status(error instanceof Error ? error.message : '导出失败');
+    status(error instanceof Error ? error.message : t('exportFailed'));
   }
 }
 root.addEventListener('click', event => {
   const target = event.target as HTMLElement;
   const typeButton = target.closest<HTMLButtonElement>('[data-type]');
   if (typeButton && spec) {
-    try { spec = convertChartType(spec, typeButton.dataset.type as ChartType); render(); status('有未保存的修改'); }
-    catch (error) { status(error instanceof Error ? error.message : '图表类型切换失败'); }
+    try { spec = convertChartType(spec, typeButton.dataset.type as ChartType); render(); status(t('unsaved')); }
+    catch { status(t('typeSwitchFailed')); }
     return;
   }
   const action = target.closest<HTMLButtonElement>('[data-action]')?.dataset.action;
-  if (action === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; document.body.dataset.theme = theme; render(); }
+  if (action === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; themeOverride = true; document.body.dataset.theme = theme; localize(); render(); }
   if (action === 'legend') { showLegend = !showLegend; render(); }
   if (action === 'table') { showTable = !showTable; render(); }
   if (action === 'png' || action === 'svg') void exportFile(action);
@@ -137,31 +176,39 @@ async function saveCopy() {
   if (!spec) return;
   try {
     const result = await app.callServerTool({ name: 'create_chart', arguments: spec });
-    if (result.isError) throw new Error('另存副本失败');
+    if (result.isError) throw new Error(t('copyFailed'));
     const created = result.structuredContent as { chartId?: string };
-    if (typeof created?.chartId !== 'string') throw new Error('未收到新图表编号');
+    if (typeof created?.chartId !== 'string') throw new Error(t('missingChartId'));
     chartId = created.chartId;
-    status('已另存为新图表');
-  } catch (error) { status(error instanceof Error ? error.message : '另存副本失败'); }
+    status(t('copySaved'));
+  } catch (error) { status(error instanceof Error ? error.message : t('copyFailed')); }
 }
 async function save() {
   if (!spec || !chartId) return;
   try {
     const result = await app.callServerTool({ name: 'update_chart', arguments: { chartId, title: spec.title, chartType: spec.chartType } });
-    if (result.isError) throw new Error('保存失败');
-    status('已保存修改');
+    if (result.isError) throw new Error(t('saveFailed'));
+    status(t('saved'));
     const capabilities = app.getHostCapabilities() as { updateModelContext?: unknown } | undefined;
     if (capabilities?.updateModelContext) await app.updateModelContext({ content: [{ type: 'text', text: describeChart(spec) }] });
-  } catch (error) { status(error instanceof Error ? error.message : '保存失败'); }
+  } catch (error) { status(error instanceof Error ? error.message : t('saveFailed')); }
 }
 app.ontoolresult = result => {
   const data = result?.structuredContent as { chartId?: string; chart?: ChartSpec } | undefined;
   if (!data?.chart || typeof data.chartId !== 'string') return;
-  chartId = data.chartId; spec = data.chart; title.value = spec.title; status('图表已加载'); render();
+  chartId = data.chartId; spec = data.chart; title.value = spec.title; status(t('loaded')); render();
 };
 applySharedHeader(app);
-app.onhostcontextchanged = () => applySharedHeader(app);
+function updateHostContext() {
+  locale = app.getHostContext()?.locale?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  if (!themeOverride) theme = app.getHostContext()?.theme === 'dark' ? 'dark' : 'light';
+  document.body.dataset.theme = theme;
+  applySharedHeader(app);
+  localize();
+  render();
+}
+app.onhostcontextchanged = updateHostContext;
 const resize = new ResizeObserver(() => chart?.resize());
 resize.observe(chartHost);
 window.addEventListener('pagehide', () => { resize.disconnect(); chart?.dispose(); chart = undefined; svgChart?.dispose(); svgChart = undefined; }, { once: true });
-void app.connect().then(() => applySharedHeader(app)).catch(error => status(`应用连接失败：${error instanceof Error ? error.message : '未知错误'}`));
+void app.connect().then(updateHostContext).catch(() => status(t('connectionFailed')));
