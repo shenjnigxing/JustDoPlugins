@@ -1,0 +1,18 @@
+:root { color-scheme: light; --surface:#fff; --muted:#f4f6f8; --border:#dfe3e8; --text:#23262b; --accent:#4c7cf3; --app-header-height:46px; --app-header-left:10px; --app-header-right:10px; }
+body[data-theme='dark'] { color-scheme:dark; --surface:#1f2329; --muted:#262b32; --border:#39404a; --text:#e7e9ec; --accent:#6f9bff; }
+* { box-sizing:border-box; } html,body { width:100%;height:100%;margin:0;overflow:hidden; }
+body { background:var(--surface);color:var(--text);font:13px system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif; }
+#echarts-app { height:100%;display:flex;flex-direction:column;min-height:0; }
+.toolbar { height:var(--app-header-height);min-height:0;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 var(--app-header-right) 0 var(--app-header-left);background:var(--muted);border-bottom:1px solid var(--border);overflow:hidden; }
+[data-app-title] { min-width:60px;max-width:20%;width:160px;border:1px solid var(--border);border-radius:6px;padding:5px 7px;background:var(--surface);color:var(--text);font:inherit; }
+.types,.actions { display:flex;gap:5px;align-items:center;min-width:0; }
+button { flex:0 0 auto;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;padding:5px 8px;cursor:pointer;white-space:nowrap; }
+button:hover,button:focus-visible { border-color:var(--accent);outline-color:var(--accent); }
+button.active { background:var(--accent);border-color:var(--accent);color:white; }
+#status { margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text); }
+#chart { flex:1 1 auto;min-height:0;width:100%; }
+#table-wrap { max-height:190px;overflow:auto;border-top:1px solid var(--border);background:var(--surface); }
+table { width:100%;border-collapse:collapse; } th,td { padding:5px 9px;border-bottom:1px solid var(--border);text-align:right; } th:first-child,td:first-child { text-align:left; } th { position:sticky;top:0;background:var(--muted); }
+:root[data-shared-header] [data-app-title],:root[data-shared-header] #status { display:none; }
+@media(max-width:760px) { .toolbar { gap:4px; } button { padding:4px 5px; } [data-app-title] { width:95px; } }
+@media(max-width:560px) { .actions button[data-action='legend'],.actions button[data-action='table'],.actions button[data-action='svg'] { display:none; } .types button:not(.active) { display:none; } }
