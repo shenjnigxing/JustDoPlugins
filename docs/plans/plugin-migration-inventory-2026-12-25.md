@@ -71,7 +71,7 @@
 - 已在 ECharts 插件目录新增 `chart-store.ts`，实现独立 SQLite 表、命名空间隔离、持久化读写、删除和关闭；服务器先写入 SQLite，成功后再更新内存缓存。创建顺序使用 SQLite 自增序号，避免同毫秒记录按 ID 排序而破坏 FIFO 淘汰。
 - 已增加持久化、命名空间隔离、稳定顺序、删除、重开及关闭后拒绝操作的测试用例，并增加真实 stdio MCP 工具集成测试（工具发现、创建、更新、读取、非法输入、重启持久化、不同数据目录隔离）。以上是测试代码变更记录，不是测试通过声明。
 - 进一步复核发现共享标题栏模式曾隐藏 `role=status` 状态信息，且隐藏标题输入后没有重命名入口；已保留状态输出，增加可访问的重命名对话框，并为切换按钮同步 `aria-pressed`。饼图契约增加非负数校验。
-- `tests/ui-smoke.mjs` 当前只覆盖 Univer / Perspective；ECharts 真实浏览器图表渲染、另存、PNG/SVG 下载尚无独立端到端用例，作为验收缺口保留。
+- 已将 ECharts 真实 Chrome 交互纳入 `tests/app-contract.test.mjs`（由 `npm run test:apps` 执行）：图表渲染、图表类型、主题、图例、数据表、重命名、保存、另存及 PNG/SVG 下载；`tests/ui-smoke.mjs` 的独立工作流仍只覆盖 Univer / Perspective。上述浏览器用例尚未实际运行，不能记为通过。
 - 修复提交：`0f29386ba4248737b194d5d750e105c7645bdccb`、`80ca530ed0d9202fa5c2678f1c6c00553da52c3e`。
 
 ## 验收记录规则

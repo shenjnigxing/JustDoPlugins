@@ -58,8 +58,8 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 
 - `tests/echarts.test.mjs`：图表数据契约、类型转换、非法字段、数值边界及 SQLite 存储行为。
 - `tests/echarts-mcp.test.mjs`：真实 stdio MCP 服务的工具发现、创建、更新、读取、错误输入、进程重启持久化和数据目录隔离；依赖先执行 `npm run build`。
-- `npm run test:apps`：自动发现 ECharts App 并验证真实初始化、共享标题栏、窄视口和旧宿主回退。
-- 当前 `tests/ui-smoke.mjs` 的端到端交互场景仍只覆盖 Univer / Perspective；ECharts 的图表渲染、另存、PNG/SVG 下载交互尚无独立浏览器回归用例，不能以通用 App 契约测试替代。
+- `npm run test:apps`：自动发现 ECharts App，使用 Chrome 验证真实初始化、图表渲染、类型切换、主题、图例、数据表、重命名、保存、另存、PNG/SVG 导出、共享标题栏、窄视口和旧宿主回退。
+- `tests/ui-smoke.mjs` 的独立端到端工作流仍覆盖 Univer / Perspective；ECharts 的核心界面交互由 `tests/app-contract.test.mjs` 中的真实 Chrome AppBridge 场景覆盖，MCP 服务持久化由 `tests/echarts-mcp.test.mjs` 覆盖。两者均须实际运行后才能判定通过。
 
 ## 运行资源与许可
 
