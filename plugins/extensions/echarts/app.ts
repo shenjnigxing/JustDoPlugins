@@ -96,7 +96,7 @@ function localize() {
   }
   const labels: Record<string, string> = {
     theme: theme === 'dark' ? t('themeLight') : t('themeDark'),
-    legend: t('legend'), table: t('table'), rename: t('rename'), png: 'PNG', svg: 'SVG',
+    legend: t('legend'), table: t('table'), png: 'PNG', svg: 'SVG',
   };
   for (const [action, label] of Object.entries(labels)) {
     const button = root.querySelector<HTMLButtonElement>('[data-action="' + action + '"]');
@@ -121,8 +121,11 @@ function render() {
   if (!spec) return;
   chart ??= echarts.init(chartHost, undefined, { renderer: 'canvas' });
   chart.setOption(buildChartOption(spec, theme, showLegend), true);
-  root.querySelectorAll<HTMLButtonElement>('[data-type]').forEach(button => button.classList.toggle('active', button.dataset.type === spec!.chartType);
-    button.setAttribute('aria-pressed', String(button.dataset.type === spec!.chartType));
+  root.querySelectorAll<HTMLButtonElement>('[data-type]').forEach(button => {
+    const active = button.dataset.type === spec!.chartType;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   tableWrap.hidden = !showTable;
   root.querySelector<HTMLButtonElement>('[data-action="legend"]')!.setAttribute('aria-pressed', String(showLegend));
   root.querySelector<HTMLButtonElement>('[data-action="table"]')!.setAttribute('aria-pressed', String(showTable));
