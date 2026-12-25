@@ -8,7 +8,7 @@ import { createAppUiResource } from '../../../shared/assets';
 import { prepareAppDataDirectory } from '../../../shared/data-directory';
 import { appIcons } from '../../../shared/icons';
 import { SqliteRecordStore } from '../../../shared/record-store';
-import { buildChartOption, describeChart, normalizeChartInput, type ChartSpec } from './chart-spec';
+import { convertChartType, describeChart, normalizeChartInput, type ChartSpec, type ChartType } from './chart-spec';
 
 const URI = 'ui://echarts/app.html';
 const MIME = 'text/html;profile=mcp-app';
@@ -47,8 +47,10 @@ function update(input: unknown) {
   const current = store.get(value.chartId);
   if (!current) throw new Error('Chart not found.');
   const chartType = value.chartType === undefined ? current.chartType : value.chartType;
+  if (typeof chartType !== 'string') throw new Error('Invalid chart type.');
+  const converted = chartType === current.chartType ? current : convertChartType(current, chartType as ChartType);
   const title = value.title === undefined ? current.title : value.title;
-  const next = normalizeChartInput({ ...current, chartType, title });
+  const next = normalizeChartInput({ ...converted, title });
   save(value.chartId, next);
   return { chartId: value.chartId, chart: next, summary: describeChart(next) };
 }
