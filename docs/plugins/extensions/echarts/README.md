@@ -51,7 +51,7 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 - `chart-spec.ts` 是前后端共用的纯数据契约与 option 构造模块。
 - `shared/assets.ts` 提供带完整性校验的离线 App 资源服务；`shared/data-directory.ts` 与 `shared/record-store.ts` 提供受管数据目录和轻量持久化。
 
-图表规格保存在 `charts.sqlite`。最多保留 64 张图表；达到上限时淘汰最早记录。对话历史由宿主管理，插件不复制聊天记录或模型执行状态。
+图表规格保存在 `echarts-v2.sqlite`（独立命名空间 `echarts-v2`），不会读取旧版插件的 `charts.sqlite` 记录。最多保留 64 张图表；达到上限时淘汰最早记录。对话历史由宿主管理，插件不复制聊天记录或模型执行状态。
 
 ## 运行资源与许可
 
