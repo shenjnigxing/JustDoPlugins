@@ -1,0 +1,16 @@
+{
+  "name": "@local-mcp/echarts",
+  "version": "0.1.0",
+  "mcpApp": { "contractVersion": 1 },
+  "description": "Create interactive, offline charts from structured data.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=24.16.0 <25" },
+  "files": ["dist", "README.md", "openclaw.plugin.json"],
+  "openclaw": { "extensions": ["./dist/extension.cjs"] },
+  "bin": { "local-mcp-echarts": "dist/server.cjs" },
+  "scripts": { "start": "node dist/server.cjs" },
+  "devDependencies": {
+    "echarts": "6.1.0"
+  }
+}
