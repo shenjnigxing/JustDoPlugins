@@ -10,7 +10,7 @@ import { appIcons } from '../../../shared/icons';
 import { SqliteRecordStore } from '../../../shared/record-store';
 import { convertChartType, describeChart, normalizeChartInput, type ChartSpec, type ChartType } from './chart-spec';
 
-const URI = 'ui://echarts/app.html';
+declare const __APP_VERSION__: string;\n\nconst URI = 'ui://echarts/app.html';
 const MIME = 'text/html;profile=mcp-app';
 const MAX_CHARTS = 64;
 const icons = appIcons(
