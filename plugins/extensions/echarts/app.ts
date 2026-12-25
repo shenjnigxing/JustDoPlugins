@@ -16,7 +16,7 @@ const STRINGS = {
   zh: {
     types: { bar: '柱状图', line: '折线图', area: '面积图', pie: '饼图', scatter: '散点图' },
     themeDark: '深色', themeLight: '浅色', legend: '图例', table: '数据', title: '图表标题',
-    rename: '重命名', renameHeading: '重命名图表', cancel: '取消', apply: '确定',
+    rename: '重命名', renameHeading: '重命名图表', renameLabel: '图表标题', cancel: '取消', apply: '确定',
     category: '分类', series: '系列', x: 'X', y: 'Y', empty: '等待图表数据', loaded: '图表已加载',
     unsaved: '有未保存的修改', saved: '已保存修改', copySaved: '已另存为新图表',
     copyFailed: '另存副本失败', missingChartId: '未收到新图表编号', saveFailed: '保存失败',
@@ -26,7 +26,7 @@ const STRINGS = {
   en: {
     types: { bar: 'Bar', line: 'Line', area: 'Area', pie: 'Pie', scatter: 'Scatter' },
     themeDark: 'Dark', themeLight: 'Light', legend: 'Legend', table: 'Data', title: 'Chart title',
-    rename: 'Rename', renameHeading: 'Rename chart', cancel: 'Cancel', apply: 'Apply',
+    rename: 'Rename', renameHeading: 'Rename chart', renameLabel: 'Chart title', cancel: 'Cancel', apply: 'Apply',
     category: 'Category', series: 'Series', x: 'X', y: 'Y', empty: 'Waiting for chart data', loaded: 'Chart loaded',
     unsaved: 'Unsaved changes', saved: 'Changes saved', copySaved: 'Saved as a new chart',
     copyFailed: 'Could not save a copy', missingChartId: 'The server did not return a chart ID', saveFailed: 'Could not save changes',
@@ -105,6 +105,7 @@ function localize() {
   title.setAttribute('aria-label', t('title'));
   renameInput.setAttribute('aria-label', t('title'));
   root.querySelector<HTMLElement>('#rename-heading')!.textContent = t('renameHeading');
+  renameDialog.querySelector<HTMLLabelElement>('label[for="rename-input"]')!.textContent = t('renameLabel');
   const dialogButtons = renameDialog.querySelectorAll<HTMLButtonElement>('button');
   dialogButtons[0].textContent = t('cancel');
   dialogButtons[1].textContent = t('apply');
@@ -123,6 +124,8 @@ function render() {
   root.querySelectorAll<HTMLButtonElement>('[data-type]').forEach(button => button.classList.toggle('active', button.dataset.type === spec!.chartType);
     button.setAttribute('aria-pressed', String(button.dataset.type === spec!.chartType));
   tableWrap.hidden = !showTable;
+  root.querySelector<HTMLButtonElement>('[data-action="legend"]')!.setAttribute('aria-pressed', String(showLegend));
+  root.querySelector<HTMLButtonElement>('[data-action="table"]')!.setAttribute('aria-pressed', String(showTable));
   table.replaceChildren();
   if (showTable) {
     const head = table.insertRow();

@@ -69,6 +69,8 @@ export function normalizeChartInput(value: unknown): ChartSpec {
     return { name, data };
   });
   if (chartType === 'pie' && series.length !== 1) throw new Error('Pie charts require exactly one series.');
+  if (chartType === 'pie' && (series[0].data as number[]).some(value => value < 0))
+    throw new Error('Pie chart values must be non-negative.');
   const horizontal = bool(value.horizontal, 'horizontal');
   const stacked = bool(value.stacked, 'stacked');
   const smooth = bool(value.smooth, 'smooth');

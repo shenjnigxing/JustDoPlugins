@@ -22,8 +22,9 @@ test('validates scatter point pairs and converts categorical data', () => {
   assert.deepEqual(scatter.series[0].data, [[0, 10], [1, 20]]);
   assert.equal(buildChartOption(scatter).series[0].type, 'scatter');
 });
-test('rejects pie charts with multiple series', () => {
+test('rejects pie charts with multiple series and negative values', () => {
   assert.throws(() => normalizeChartInput({ ...base, chartType: 'pie', series: [...base.series, { name: '线下', data: [2, 3] }] }));
+  assert.throws(() => normalizeChartInput({ ...base, chartType: 'pie', series: [{ name: '退款', data: [2, -3] }] }));
 });
 test('enforces category and series bounds', () => {
   assert.throws(() => normalizeChartInput({ ...base, categories: Array.from({ length: 121 }, (_, i) => String(i)), series: [{ name: 'x', data: Array(121).fill(1) }] }));
