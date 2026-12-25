@@ -26,3 +26,17 @@ test('enforces category and series bounds', () => {
   assert.throws(() => normalizeChartInput({ ...base, categories: Array.from({ length: 121 }, (_, i) => String(i)), series: [{ name: 'x', data: Array(121).fill(1) }] }));
   assert.throws(() => normalizeChartInput({ ...base, series: Array.from({ length: 9 }, (_, i) => ({ name: String(i), data: [1, 2] })) }));
 });
+
+test('rejects executable or undeclared chart fields', () => {
+  assert.throws(() => normalizeChartInput({ ...base, option: { series: [] } }));
+  assert.throws(() => normalizeChartInput({ ...base, series: [{ ...base.series[0], formatter: 'alert(1)' }] }));
+});
+test('converts scatter points back only when X coordinates align', () => {
+  const scatter = normalizeChartInput({ chartType: 'scatter', series: [{ name: 'A', data: [[1, 2], [3, 4]] }] });
+  const line = convertChartType(scatter, 'line');
+  assert.deepEqual(line.categories, ['1', '3']);
+  assert.deepEqual(line.series[0].data, [2, 4]);
+  assert.throws(() => convertChartType(normalizeChartInput({ chartType: 'scatter', series: [
+    { name: 'A', data: [[1, 2], [3, 4]] }, { name: 'B', data: [[1, 5], [4, 6]] },
+  ] }), 'line'));
+});
