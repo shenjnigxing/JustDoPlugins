@@ -201,7 +201,8 @@ app.ontoolresult = result => {
 };
 applySharedHeader(app);
 function updateHostContext() {
-  locale = app.getHostContext()?.locale?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  const hostLocale = app.getHostContext()?.locale?.toLowerCase();
+  locale = !hostLocale || hostLocale.startsWith('zh') ? 'zh' : 'en';
   if (!themeOverride) theme = app.getHostContext()?.theme === 'dark' ? 'dark' : 'light';
   document.body.dataset.theme = theme;
   applySharedHeader(app);
