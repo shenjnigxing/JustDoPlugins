@@ -7,11 +7,6 @@
   "activation": {
     "onStartup": true
   },
-  "contracts": {
-    "gatewayMethodDispatch": [
-      "authenticated-request"
-    ]
-  },
   "categories": [
     "productivity"
   ],
