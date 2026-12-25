@@ -1,6 +1,6 @@
 # ECharts 扩展
 
-ECharts 是基于 Apache ECharts 的交互式图表扩展。图表由 MCP 工具创建，MCP App 在当前视图中呈现；浏览器资源在构建时打入交付包，运行时不访问 CDN 或公共服务。
+ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图表扩展。图表由 MCP 工具创建，MCP App 在当前视图中呈现；浏览器资源在构建时打入交付包，运行时不访问 CDN 或公共服务。上游源码与发行信息见 [apache/echarts](https://github.com/apache/echarts)。
 
 ## 安装与启动
 
