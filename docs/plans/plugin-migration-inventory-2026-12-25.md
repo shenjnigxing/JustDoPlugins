@@ -69,7 +69,9 @@
 - 目标 `dev` 初始 HEAD 为 `3d64dc7db94dd8446e499864ea52e4b4c7702c12`；上游 `liangxhao/JustDoPlugins:dev` HEAD 为 `e7083358fc35691f5dec60c4250cb28dd4b3b029`。
 - 首稿 `plugins/extensions/echarts/server.ts` 导入 `../../../shared/record-store`，但该路径不在目标仓库 `dev` 的完整 tree 中；仓库实际共享存储是面向文档的 `shared/store.ts`，接口不匹配。该引用会导致 ECharts 服务构建失败。
 - 已在 ECharts 插件目录新增 `chart-store.ts`，实现独立 SQLite 表、命名空间隔离、持久化读写、删除和关闭；服务器先写入 SQLite，成功后再更新内存缓存。创建顺序使用 SQLite 自增序号，避免同毫秒记录按 ID 排序而破坏 FIFO 淘汰。
-- 已增加持久化、命名空间隔离、稳定顺序、删除、重开及关闭后拒绝操作的测试用例。以上是代码变更记录，不是测试通过声明。
+- 已增加持久化、命名空间隔离、稳定顺序、删除、重开及关闭后拒绝操作的测试用例，并增加真实 stdio MCP 工具集成测试（工具发现、创建、更新、读取、非法输入、重启持久化、不同数据目录隔离）。以上是测试代码变更记录，不是测试通过声明。
+- 进一步复核发现共享标题栏模式曾隐藏 `role=status` 状态信息，且隐藏标题输入后没有重命名入口；已保留状态输出，增加可访问的重命名对话框，并为切换按钮同步 `aria-pressed`。饼图契约增加非负数校验。
+- `tests/ui-smoke.mjs` 当前只覆盖 Univer / Perspective；ECharts 真实浏览器图表渲染、另存、PNG/SVG 下载尚无独立端到端用例，作为验收缺口保留。
 - 修复提交：`0f29386ba4248737b194d5d750e105c7645bdccb`、`80ca530ed0d9202fa5c2678f1c6c00553da52c3e`。
 
 ## 验收记录规则

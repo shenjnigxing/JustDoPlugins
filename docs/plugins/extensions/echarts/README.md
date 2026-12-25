@@ -37,7 +37,7 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 | 标题 | 最多 160 字符 |
 | 系列名和分类标签 | 最多 80 字符 |
 | 备注 | 最多 2,000 字符 |
-| 饼图 | 仅允许一个系列 |
+| 饼图 | 仅允许一个系列，数值必须非负 |
 | 水平柱状图 | 仅柱状图 |
 | 堆叠 | 柱状图、折线图、面积图 |
 | 平滑 | 折线图、面积图 |
@@ -53,6 +53,13 @@ ECharts 是基于 [Apache ECharts](https://echarts.apache.org/) 的交互式图�
 - `shared/assets.ts` 提供带完整性校验的离线 App 资源服务；`shared/data-directory.ts` 提供受管数据目录；插件内 `chart-store.ts` 使用 Node SQLite 实现独立命名空间的记录持久化。
 
 图表规格保存在 `echarts-v2.sqlite`（独立命名空间 `echarts-v2`），不会读取旧版插件的 `charts.sqlite` 记录。最多保留 64 张图表；达到上限时淘汰最早记录。对话历史由宿主管理，插件不复制聊天记录或模型执行状态。
+
+## 自动化测试覆盖
+
+- `tests/echarts.test.mjs`：图表数据契约、类型转换、非法字段、数值边界及 SQLite 存储行为。
+- `tests/echarts-mcp.test.mjs`：真实 stdio MCP 服务的工具发现、创建、更新、读取、错误输入、进程重启持久化和数据目录隔离；依赖先执行 `npm run build`。
+- `npm run test:apps`：自动发现 ECharts App 并验证真实初始化、共享标题栏、窄视口和旧宿主回退。
+- 当前 `tests/ui-smoke.mjs` 的端到端交互场景仍只覆盖 Univer / Perspective；ECharts 的图表渲染、另存、PNG/SVG 下载交互尚无独立浏览器回归用例，不能以通用 App 契约测试替代。
 
 ## 运行资源与许可
 
