@@ -4,14 +4,26 @@
   "version": "0.1.0",
   "description": "Create interactive, offline charts from structured data.",
   "enabledByDefault": false,
-  "activation": { "onStartup": true },
-  "contracts": { "gatewayMethodDispatch": ["authenticated-request"] },
-  "categories": ["productivity"],
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "gatewayMethodDispatch": [
+      "authenticated-request"
+    ]
+  },
+  "categories": [
+    "productivity"
+  ],
   "mcpServers": {
     "echarts": {
       "command": "node",
-      "args": ["./dist/server.cjs"],
-      "env": { "PLUGIN_DATA": "${PLUGIN_DATA}" }
+      "args": [
+        "./dist/server.cjs"
+      ],
+      "env": {
+        "PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
     }
   },
   "configSchema": {
@@ -26,5 +38,8 @@
         "description": "Absolute persistent directory supplied by the host plugin data SDK."
       }
     }
-  }
+  },
+  "skills": [
+    "./skills"
+  ]
 }
