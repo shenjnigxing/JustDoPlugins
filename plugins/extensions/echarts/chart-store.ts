@@ -14,12 +14,13 @@ export class SqliteChartStore<T> {
     this.db.exec(`PRAGMA journal_mode=WAL;
       PRAGMA busy_timeout=3000;
       CREATE TABLE IF NOT EXISTS chart_records (
+        sequence INTEGER PRIMARY KEY AUTOINCREMENT,
         namespace TEXT NOT NULL,
         id TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         data TEXT NOT NULL,
-        PRIMARY KEY (namespace, id)
-      ) WITHOUT ROWID;`);
+        UNIQUE (namespace, id)
+      );`);
   }
 
   private assertOpen() {
@@ -29,7 +30,7 @@ export class SqliteChartStore<T> {
   values(): Array<[string, T]> {
     this.assertOpen();
     const rows = this.db.prepare(
-      'SELECT id, data FROM chart_records WHERE namespace = ? ORDER BY created_at ASC, id ASC',
+      'SELECT id, data FROM chart_records WHERE namespace = ? ORDER BY sequence ASC',
     ).all(this.namespace);
     return rows.map(row => [String(row.id), JSON.parse(String(row.data)) as T]);
   }

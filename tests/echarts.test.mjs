@@ -52,14 +52,14 @@ test('persists chart records in stable creation order and isolates namespaces', 
   const first = new SqliteChartStore(database, 'first');
   const second = new SqliteChartStore(database, 'second');
   try {
+    first.set('z', { title: 'Z' });
     first.set('a', { title: 'A' });
-    first.set('b', { title: 'B' });
-    first.set('a', { title: 'A updated' });
+    first.set('z', { title: 'Z updated' });
     second.set('a', { title: 'Other namespace' });
-    assert.deepEqual(first.values(), [['a', { title: 'A updated' }], ['b', { title: 'B' }]]);
+    assert.deepEqual(first.values(), [['z', { title: 'Z updated' }], ['a', { title: 'A' }]]);
     assert.deepEqual(second.values(), [['a', { title: 'Other namespace' }]]);
-    first.delete('b');
-    assert.deepEqual(first.values(), [['a', { title: 'A updated' }]]);
+    first.delete('a');
+    assert.deepEqual(first.values(), [['z', { title: 'Z updated' }]]);
   } finally {
     first.close();
     second.close();
