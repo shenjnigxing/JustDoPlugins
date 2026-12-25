@@ -103,7 +103,8 @@ async function main() {
       if (params.name === 'update_chart') return { content: [{ type: 'text', text: 'Chart updated.' }], structuredContent: update(params.arguments) };
       if (params.name === 'read_chart') {
         const id = (params.arguments as Record<string, unknown> | undefined)?.chartId;
-        const chart = typeof id === 'string' ? store.get(id) : undefined;
+        if (typeof id !== 'string') throw new Error('chartId is required.');
+        const chart = store.get(id);
         if (!chart) throw new Error('Chart not found.');
         return { content: [{ type: 'text', text: describeChart(chart) }], structuredContent: { chartId: id, chart } };
       }
