@@ -5,7 +5,7 @@ import { CanvasRenderer, SVGRenderer } from 'echarts/renderers';
 
 import { applySharedHeader, createApp } from '../../../shared/app-presentation';
 import { buildChartOption, convertChartType, describeChart, type ChartSpec, type ChartType } from './chart-spec';
-import './app.css';
+import './app.css';\n\ndeclare const __APP_VERSION__: string;
 
 echarts.use([BarChart, LineChart, PieChart, ScatterChart, DataZoomComponent, GridComponent, LegendComponent, TitleComponent, TooltipComponent, CanvasRenderer, SVGRenderer]);
 
