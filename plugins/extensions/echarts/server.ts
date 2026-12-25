@@ -7,7 +7,7 @@ import { CallToolRequestSchema, ListResourcesRequestSchema, ListToolsRequestSche
 import { createAppUiResource } from '../../../shared/assets';
 import { prepareAppDataDirectory } from '../../../shared/data-directory';
 import { appIcons } from '../../../shared/icons';
-import { SqliteRecordStore } from '../../../shared/record-store';
+import { SqliteChartStore } from './chart-store';
 import { convertChartType, describeChart, normalizeChartInput, type ChartSpec, type ChartType } from './chart-spec';
 
 declare const __APP_VERSION__: string;
@@ -25,7 +25,7 @@ let ui: Awaited<ReturnType<typeof createAppUiResource>> | undefined;
 let closed = false;
 
 function loadStore(directory: string) {
-  durable = new SqliteRecordStore<ChartSpec>(join(directory, 'echarts-v2.sqlite'), 'echarts-v2');
+  durable = new SqliteChartStore<ChartSpec>(join(directory, 'echarts-v2.sqlite'), 'echarts-v2');
   for (const [id, value] of durable.values()) store.set(id, normalizeChartInput(value));
   while (store.size > MAX_CHARTS) {
     const oldest = store.keys().next().value;
@@ -35,8 +35,8 @@ function loadStore(directory: string) {
   }
 }
 function save(id: string, chart: ChartSpec) {
-  store.set(id, chart);
   durable?.set(id, chart);
+  store.set(id, chart);
 }
 function create(input: unknown) {
   const chart = normalizeChartInput(input);

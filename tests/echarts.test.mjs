@@ -40,3 +40,45 @@ test('converts scatter points back only when X coordinates align', () => {
     { name: 'A', data: [[1, 2], [3, 4]] }, { name: 'B', data: [[1, 5], [4, 6]] },
   ] }), 'line'));
 });
+
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SqliteChartStore } from '../plugins/extensions/echarts/chart-store.ts';
+
+test('persists chart records in stable creation order and isolates namespaces', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'echarts-store-'));
+  const database = join(directory, 'charts.sqlite');
+  const first = new SqliteChartStore(database, 'first');
+  const second = new SqliteChartStore(database, 'second');
+  try {
+    first.set('a', { title: 'A' });
+    first.set('b', { title: 'B' });
+    first.set('a', { title: 'A updated' });
+    second.set('a', { title: 'Other namespace' });
+    assert.deepEqual(first.values(), [['a', { title: 'A updated' }], ['b', { title: 'B' }]]);
+    assert.deepEqual(second.values(), [['a', { title: 'Other namespace' }]]);
+    first.delete('b');
+    assert.deepEqual(first.values(), [['a', { title: 'A updated' }]]);
+  } finally {
+    first.close();
+    second.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('reopens persisted chart records and rejects operations after close', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'echarts-store-'));
+  const database = join(directory, 'charts.sqlite');
+  const first = new SqliteChartStore(database, 'echarts-v2');
+  first.set('chart-1', { title: 'Persisted' });
+  first.close();
+  const reopened = new SqliteChartStore(database, 'echarts-v2');
+  try {
+    assert.deepEqual(reopened.values(), [['chart-1', { title: 'Persisted' }]]);
+    assert.throws(() => first.values(), /closed/i);
+  } finally {
+    reopened.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
